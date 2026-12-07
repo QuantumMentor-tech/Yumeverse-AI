@@ -3,6 +3,7 @@ import { MessageSquare } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { CharacterAvatar } from "@/components/features/character-avatar";
+import { StartChatButton } from "@/components/features/start-chat-button";
 import type { CharacterSummary } from "@/lib/characters/queries";
 
 export function CharacterCard({ character }: { character: CharacterSummary }) {
@@ -50,6 +51,16 @@ export function CharacterCard({ character }: { character: CharacterSummary }) {
               )}
             </div>
           )}
+
+          <div className="pt-2">
+            <StartChatButton
+              characterId={character.id}
+              size="sm"
+              variant="secondary"
+              className="w-full"
+              label="Chat"
+            />
+          </div>
         </CardContent>
       </Card>
     </Link>

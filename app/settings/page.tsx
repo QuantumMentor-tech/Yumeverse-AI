@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/features/app-shell";
+import { AdultModeToggle } from "@/components/features/adult-mode-toggle";
 import {
   Card,
   CardContent,
@@ -19,22 +20,25 @@ export default async function SettingsPage() {
     redirect("/login?returnTo=/settings");
   }
 
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("adult_mode")
+    .eq("id", user.id)
+    .maybeSingle();
+
   return (
     <AppShell>
       <div className="mx-auto max-w-2xl px-4 py-8">
         <Card>
           <CardHeader>
-            <CardTitle className="text-2xl">Settings</CardTitle>
+            <CardTitle className="text-2xl">Mature content</CardTitle>
             <CardDescription>
-              Manage your Yumeverse preferences.
+              Control whether mature roleplay themes are enabled for your
+              account.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4 text-sm text-muted-foreground">
-            <p>
-              Account settings and theme preferences are active with the default
-              dark theme. Additional chat &amp; safety preferences will appear in
-              upcoming phases.
-            </p>
+          <CardContent>
+            <AdultModeToggle initialValue={Boolean(profile?.adult_mode)} />
           </CardContent>
         </Card>
       </div>

@@ -1,7 +1,7 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PROTECTED_PREFIXES = ["/profile", "/settings", "/onboarding"];
+const PROTECTED_PREFIXES = ["/profile", "/settings", "/onboarding", "/chat"];
 const AUTH_ROUTES = ["/login", "/signup"];
 const PUBLIC_BYPASS_PREFIXES = ["/auth/callback", "/logout", "/terms", "/privacy", "/dmca"];
 

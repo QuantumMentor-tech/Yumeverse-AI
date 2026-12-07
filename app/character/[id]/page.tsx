@@ -1,19 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, MessageSquare, Sparkles } from "lucide-react";
+import { ArrowLeft, MessageSquare } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import type { CharacterDetail } from "@/lib/characters/queries";
 import { AppShell } from "@/components/features/app-shell";
 import { CharacterAvatar } from "@/components/features/character-avatar";
+import { StartChatButton } from "@/components/features/start-chat-button";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 
 export const dynamic = "force-dynamic";
 
@@ -57,25 +51,11 @@ export default async function CharacterDetailPage({
               />
             </Card>
 
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span tabIndex={0} className="block w-full">
-                    <Button
-                      type="button"
-                      size="lg"
-                      className="w-full"
-                      disabled
-                      aria-disabled="true"
-                    >
-                      <Sparkles className="h-4 w-4" aria-hidden="true" />
-                      Chat (Coming in Phase 2)
-                    </Button>
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent>Chat opens in Phase 2</TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+            <StartChatButton
+              characterId={character.id}
+              className="w-full"
+              label="Chat"
+            />
           </div>
 
           <div className="space-y-6">
