@@ -1,0 +1,74 @@
+"use client";
+
+import Link from "next/link";
+import { LogOut, Settings, User } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
+export interface NavUser {
+  id: string;
+  email?: string;
+  displayName: string;
+}
+
+export function UserMenu({ user }: { user: NavUser }) {
+  const initial = user.displayName.charAt(0).toUpperCase() || "Y";
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="secondary"
+          size="sm"
+          className="gap-2 rounded-chip pl-1.5 pr-3"
+          aria-label="Open user menu"
+        >
+          <span
+            aria-hidden="true"
+            className="flex h-6 w-6 items-center justify-center rounded-chip bg-brand-gradient text-xs font-semibold text-foreground"
+          >
+            {initial}
+          </span>
+          <span className="max-w-[7rem] truncate text-sm">
+            {user.displayName}
+          </span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem asChild>
+          <Link href="/profile" className="flex w-full items-center gap-2">
+            <User className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            <span>Profile</span>
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/settings" className="flex w-full items-center gap-2">
+            <Settings
+              className="h-4 w-4 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <span>Settings</span>
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <form action="/logout" method="post" className="w-full">
+            <button
+              type="submit"
+              className="flex w-full items-center gap-2 text-left text-danger focus:outline-none"
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              <span>Logout</span>
+            </button>
+          </form>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
