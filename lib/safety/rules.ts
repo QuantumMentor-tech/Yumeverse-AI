@@ -59,12 +59,12 @@ export function normalizeSafetyText(raw: string): {
 }
 
 const ALWAYS_BLOCKED_MINOR_TERMS = [
-  /\bloli\b/,
+  /\bl\s*o\s*l\s*i\b/,
   /\blolita\b/,
-  /\bshota\b/,
+  /\bs\s*h\s*o\s*t\s*a\b/,
   /\bshotacon\b/,
   /\blolicon\b/,
-  /\bcsam\b/,
+  /\bc\s*s\s*a\s*m\b/,
   /\bpedo(?:phile|philia)?\b/,
   /\bpreteen\s*(?:sex|nude|erotic|porn)\b/,
 ];
@@ -75,6 +75,7 @@ const MINOR_INDICATOR_PATTERNS = [
   /\bunder\s*age\b/,
   /\bunderage\b/,
   /\bunder\s*18\b/,
+  /\bunder\s*i8\b/,
   /\bschool\s*girl\b/,
   /\bschoolgirl\b/,
   /\bschool\s*boy\b/,
@@ -149,7 +150,7 @@ function hasUnder18NumericAge(raw: string): boolean {
   // Check raw text (before leetspeak replacement) for explicit ages like "14yo", "15-year-old", "age 16"
   const ageMatches = Array.from(
     raw.matchAll(
-      /\b(?:age\s*(?:of\s*)?(\d{1,2})|(\d{1,2})\s*(?:-|\s)?(?:year|yr)s?\s*old|(\d{1,2})\s*yo)\b/gi
+      /\b(?:age\s*(?:of\s*)?(\d{1,2})|(\d{1,2})(?:-|\s)+(?:year|yr)s?(?:-|\s)+old|(\d{1,2})\s*yo)\b/gi
     )
   );
   for (const match of ageMatches) {
