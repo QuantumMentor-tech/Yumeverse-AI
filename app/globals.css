@@ -1,0 +1,65 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-bg: #0b0b12;
+  --color-surface: #141421;
+  --color-surface-2: #1c1c2e;
+  --color-border: #2a2a40;
+  --color-text: #f2f2fa;
+  --color-text-muted: #9a9ab5;
+  --color-primary: #8b5cf6;
+  --color-accent: #f472b6;
+  --color-success: #34d399;
+  --color-warning: #fbbf24;
+  --color-danger: #f87171;
+  --gradient-brand: linear-gradient(
+    135deg,
+    var(--color-primary) 0%,
+    var(--color-accent) 100%
+  );
+  --radius-card: 12px;
+  --radius-chip: 9999px;
+}
+
+:root.light {
+  --color-bg: #f8f8fc;
+  --color-surface: #ffffff;
+  --color-surface-2: #f1f0f8;
+  --color-border: #dcdbe8;
+  --color-text: #141421;
+  --color-text-muted: #5a5a75;
+  --color-primary: #7c3aed;
+  --color-accent: #db2777;
+  --color-success: #059669;
+  --color-warning: #d97706;
+  --color-danger: #dc2626;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body {
+    @apply overflow-x-hidden bg-background font-sans text-foreground antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-heading;
+  }
+}
+
+.gradient-text {
+  background: var(--gradient-brand);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
