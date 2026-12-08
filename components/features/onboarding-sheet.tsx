@@ -47,6 +47,15 @@ export function OnboardingSheet({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
+  const matchedCharacters = React.useMemo(() => {
+    if (selectedGenres.length === 0) return characters.slice(0, 4);
+    const matches = characters.filter((c) =>
+      c.genres?.some((g) => selectedGenres.includes(g))
+    );
+    const rest = characters.filter((c) => !matches.includes(c));
+    return [...matches, ...rest].slice(0, 4);
+  }, [characters, selectedGenres]);
+
   if (!open) return null;
 
   function toggleGenre(slug: string) {
@@ -82,15 +91,6 @@ export function OnboardingSheet({
   async function handleSkip() {
     await saveAndClose(true);
   }
-
-  const matchedCharacters = React.useMemo(() => {
-    if (selectedGenres.length === 0) return characters.slice(0, 4);
-    const matches = characters.filter((c) =>
-      c.genres?.some((g) => selectedGenres.includes(g))
-    );
-    const rest = characters.filter((c) => !matches.includes(c));
-    return [...matches, ...rest].slice(0, 4);
-  }, [characters, selectedGenres]);
 
   return (
     <div

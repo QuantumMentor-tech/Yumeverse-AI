@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { DARK_THEME_TOKENS } from "@/lib/theme";
 
 export default function manifest(): MetadataRoute.Manifest {
   const appName = process.env.NEXT_PUBLIC_APP_NAME || "Yumeverse";
@@ -8,8 +9,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Free AI character chat and roleplay (18+).",
     start_url: "/",
     display: "standalone",
-    background_color: "#0b0b12",
-    theme_color: "#0b0b12",
+    background_color: DARK_THEME_TOKENS.bg,
+    theme_color: DARK_THEME_TOKENS.bg,
     icons: [
       {
         src: "/icons/icon-192.png",

@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { createClient } from "@/lib/supabase/server";
+import { DARK_THEME_TOKENS } from "@/lib/theme";
 
 export const runtime = "nodejs";
 
@@ -48,8 +49,8 @@ export async function GET(
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "64px",
-          background: "#0b0b12",
-          color: "#f2f2fa",
+          background: DARK_THEME_TOKENS.bg,
+          color: DARK_THEME_TOKENS.text,
           fontFamily: "sans-serif",
         }}
       >
@@ -64,18 +65,18 @@ export async function GET(
               justifyContent: "center",
               fontSize: "56px",
               fontWeight: 800,
-              color: "#ffffff",
-              background: "linear-gradient(135deg, #8b5cf6 0%, #f472b6 100%)",
+              color: DARK_THEME_TOKENS.onPrimary,
+              background: `linear-gradient(135deg, ${DARK_THEME_TOKENS.primary} 0%, ${DARK_THEME_TOKENS.accent} 100%)`,
             }}
           >
             {initial}
           </div>
           <div style={{ display: "flex", flexDirection: "column" }}>
-            <div style={{ fontSize: "24px", color: "#9a9ab5" }}>Yumeverse</div>
+            <div style={{ fontSize: "24px", color: DARK_THEME_TOKENS.textMuted }}>Yumeverse</div>
             <div style={{ fontSize: "54px", fontWeight: 700 }}>{title}</div>
           </div>
         </div>
-        <div style={{ fontSize: "30px", color: "#9a9ab5" }}>{subtitle}</div>
+        <div style={{ fontSize: "30px", color: DARK_THEME_TOKENS.textMuted }}>{subtitle}</div>
       </div>
     ),
     { width: 1200, height: 630 }
