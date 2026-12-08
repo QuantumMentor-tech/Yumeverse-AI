@@ -1,0 +1,39 @@
+name: Yumeverse CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Start Redis service
+        run: docker compose up -d redis
+
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install chromium --with-deps
+
+      - name: Run full verification suite
+        env:
+          ALLOW_UNSAFE_START: "true"
+          REDIS_URL: "redis://127.0.0.1:6379"
+          SITE_NOINDEX: "true"
+        run: pnpm verify
