@@ -28,6 +28,9 @@ export default async function HomePage({
   let featuredCharacters: CharacterSummary[] = [];
 
   let adultMode = false;
+  let preferredGenres: string[] = [];
+  let onboardingCompleted = true;
+  let isNewUser = false;
 
   if (
     process.env.NEXT_PUBLIC_SUPABASE_URL &&
@@ -35,8 +38,32 @@ export default async function HomePage({
   ) {
     try {
       const supabase = await createClient();
-      const policy = await getContentPolicy(user?.id ?? null);
+      const [policy, profileRes, convRes] = await Promise.all([
+        getContentPolicy(user?.id ?? null),
+        user
+          ? supabase
+              .from("profiles")
+              .select("preferred_genres, onboarding_completed_at")
+              .eq("id", user.id)
+              .maybeSingle()
+          : Promise.resolve({ data: null }),
+        user
+          ? supabase
+              .from("conversations")
+              .select("id", { count: "exact", head: true })
+              .eq("user_id", user.id)
+          : Promise.resolve({ count: 0 }),
+      ]);
       adultMode = policy.canViewMature;
+      if (user && profileRes.data) {
+        preferredGenres = Array.isArray(profileRes.data.preferred_genres)
+          ? profileRes.data.preferred_genres
+          : [];
+        onboardingCompleted = Boolean(profileRes.data.onboarding_completed_at);
+      }
+      if (user) {
+        isNewUser = (convRes.count ?? 0) === 0;
+      }
 
       const browseParams = {
         search: initialSearch,
@@ -80,6 +107,9 @@ export default async function HomePage({
           initialData={initialBrowseData}
           initialSearch={initialSearch}
           adultMode={adultMode}
+          preferredGenres={preferredGenres}
+          onboardingCompleted={onboardingCompleted}
+          isNewUser={isNewUser}
         />
       ) : (
         <LandingPage

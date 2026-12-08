@@ -1,11 +1,14 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/features/app-shell";
 import { AdultModeToggle } from "@/components/features/adult-mode-toggle";
 import { DeleteAllMemoriesButton } from "@/components/features/delete-all-memories-button";
 import { PrivacyRightsCard } from "@/components/features/privacy-rights-card";
+import { ReplayOnboardingButton } from "@/components/features/replay-onboarding-button";
 import { ThemeSelector } from "@/components/features/theme-toggle";
 import { UsageSettingsCard } from "@/components/features/usage-meter";
+import { Button } from "@/components/ui/button";
 import { getContentPolicy } from "@/lib/safety/policy";
 import { getUserUsageSummary } from "@/lib/usage/quota";
 import {
@@ -102,7 +105,22 @@ export default async function SettingsPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <PrivacyRightsCard />
+            <Card>
+          <CardHeader>
+            <CardTitle className="text-2xl">Help &amp; Onboarding</CardTitle>
+            <CardDescription>
+              Revisit your favorite genre picks or read answers to common questions.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap items-center gap-3">
+            <ReplayOnboardingButton />
+            <Button asChild variant="secondary" className="min-h-[44px]">
+              <Link href="/help">Open Help &amp; FAQ</Link>
+            </Button>
+          </CardContent>
+        </Card>
+
+        <PrivacyRightsCard />
           </CardContent>
         </Card>
       </div>

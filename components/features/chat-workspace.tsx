@@ -32,6 +32,7 @@ import {
   type ConversationListItem,
 } from "@/components/features/chat-sidebar";
 import { ConfirmDialog } from "@/components/features/confirm-dialog";
+import { ChatHints } from "@/components/features/chat-hints";
 import {
   SceneSwitcher,
   type ConversationEventItem,
@@ -688,6 +689,8 @@ export function ChatWorkspace({
             </span>
           </div>
         )}
+
+        <ChatHints />
 
         {/* Messages Scroll Area */}
         <div
