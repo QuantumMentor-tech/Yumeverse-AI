@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { apiError } from "@/lib/api/error";
+import { InMemorySlidingWindowLimiter } from "@/lib/rate-limit";
+
+const reportRateLimiter = new InMemorySlidingWindowLimiter(10, 60 * 60_000);
 
 const REPORT_REASONS = [
   "underage or childlike character",
@@ -12,7 +15,7 @@ const REPORT_REASONS = [
 ] as const;
 
 const reportSchema = z.object({
-  targetType: z.enum(["character"]),
+  targetType: z.enum(["character", "avatar", "message", "user"]),
   targetId: z.string().uuid("Invalid target ID."),
   reason: z.enum(REPORT_REASONS),
   note: z
@@ -31,6 +34,16 @@ export async function POST(request: Request) {
 
   if (!user) {
     return apiError(401, "UNAUTHORIZED", "Please log in to submit a report.");
+  }
+
+  const rate = await reportRateLimiter.check(user.id);
+  if (!rate.allowed) {
+    return apiError(
+      429,
+      "RATE_LIMITED",
+      `Report limit reached (10 per hour). Try again in ${rate.retryAfterSeconds}s.`,
+      { "Retry-After": String(rate.retryAfterSeconds) }
+    );
   }
 
   let body: unknown;
@@ -61,12 +74,9 @@ export async function POST(request: Request) {
   });
 
   if (error) {
+    // Duplicate reports on same target by one user are ignored
     if (error.code === "23505") {
-      return apiError(
-        409,
-        "ALREADY_REPORTED",
-        "You have already reported this character."
-      );
+      return NextResponse.json({ reported: true, duplicate: true });
     }
     return apiError(500, "DB_ERROR", "Failed to submit report.");
   }

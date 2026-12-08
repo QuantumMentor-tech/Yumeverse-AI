@@ -20,7 +20,13 @@ const REASONS = [
   "other",
 ] as const;
 
-export function ReportDialog({ targetId }: { targetId: string }) {
+export function ReportDialog({
+  targetId,
+  targetType = "character",
+}: {
+  targetId: string;
+  targetType?: "character" | "avatar" | "message" | "user";
+}) {
   const [open, setOpen] = React.useState(false);
   const [reason, setReason] = React.useState<(typeof REASONS)[number]>(
     "underage or childlike character"
@@ -40,7 +46,7 @@ export function ReportDialog({ targetId }: { targetId: string }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          targetType: "character",
+          targetType,
           targetId,
           reason,
           note: note.trim(),
