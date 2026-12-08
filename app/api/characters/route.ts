@@ -4,6 +4,7 @@ import { apiError } from "@/lib/api/error";
 import { characterInputSchema } from "@/lib/characters/schemas";
 import { invalidateCharacterCache } from "@/lib/characters/cache";
 import { checkCharacterCard } from "@/lib/safety/checkCard";
+import { getKillSwitches } from "@/lib/ops/kill-switches";
 
 export async function GET() {
   const supabase = await createClient();
@@ -32,6 +33,14 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const switches = await getKillSwitches();
+  if (switches.character_creation_disabled) {
+    return apiError(
+      503,
+      "CREATION_DISABLED",
+      "Character creation is temporarily paused. Please try again later."
+    );
+  }
   const supabase = await createClient();
   const {
     data: { user },

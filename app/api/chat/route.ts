@@ -38,8 +38,30 @@ import {
 } from "@/lib/usage/abuse";
 import { isStaffRole } from "@/lib/safety/policy";
 import { getLlmConfig } from "@/lib/llm/types";
+import { getKillSwitches } from "@/lib/ops/kill-switches";
+import {
+  decrementActiveStreams,
+  incrementActiveStreams,
+} from "@/lib/ops/shutdown";
 
 export async function POST(request: Request) {
+  const switches = await getKillSwitches();
+  if (switches.chat_disabled) {
+    return apiError(
+      503,
+      "CHAT_DISABLED",
+      "Chat is temporarily paused for maintenance. Please try again shortly."
+    );
+  }
+  incrementActiveStreams();
+  try {
+    return await handleChatPost(request);
+  } finally {
+    decrementActiveStreams();
+  }
+}
+
+async function handleChatPost(request: Request) {
   const supabase = await createClient();
   const {
     data: { user },

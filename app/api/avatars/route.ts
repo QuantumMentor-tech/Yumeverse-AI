@@ -4,8 +4,17 @@ import { apiError } from "@/lib/api/error";
 import { MAX_AVATAR_BYTES, processAvatarBuffer } from "@/lib/images/avatar";
 import { scanImage } from "@/lib/safety/image";
 import { getContentPolicy } from "@/lib/safety/policy";
+import { getKillSwitches } from "@/lib/ops/kill-switches";
 
 export async function POST(request: Request) {
+  const switches = await getKillSwitches();
+  if (switches.image_uploads_disabled) {
+    return apiError(
+      503,
+      "UPLOADS_DISABLED",
+      "Image uploads are temporarily paused. Please try again later."
+    );
+  }
   const supabase = await createClient();
   const {
     data: { user },

@@ -22,6 +22,7 @@ export default function SignupPage() {
   const [password, setPassword] = React.useState("");
   const [displayName, setDisplayName] = React.useState("");
   const [birthdate, setBirthdate] = React.useState("");
+  const [inviteCode, setInviteCode] = React.useState("");
   const [acceptLegal, setAcceptLegal] = React.useState(false);
   const [fieldErrors, setFieldErrors] = React.useState<
     NonNullable<SignupActionResult["fieldErrors"]>
@@ -69,7 +70,10 @@ export default function SignupPage() {
 
     setIsSubmitting(true);
     try {
-      const result = await signupAction(parsed.data);
+      const result = await signupAction({
+        ...parsed.data,
+        inviteCode: inviteCode.trim() || undefined,
+      });
       if (!result.success) {
         if (result.fieldErrors) setFieldErrors(result.fieldErrors);
         if (result.formError) setFormError(result.formError);
@@ -184,6 +188,18 @@ export default function SignupPage() {
             {fieldErrors.email && (
               <p className="text-xs text-danger">{fieldErrors.email}</p>
             )}
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="inviteCode">Invite code (if required)</Label>
+            <Input
+              id="inviteCode"
+              name="inviteCode"
+              type="text"
+              placeholder="YUME-XXXXXXXX"
+              value={inviteCode}
+              onChange={(e) => setInviteCode(e.target.value)}
+            />
           </div>
 
           <div className="space-y-1.5">

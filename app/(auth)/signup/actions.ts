@@ -6,6 +6,9 @@ import { InMemorySlidingWindowLimiter } from "@/lib/rate-limit";
 import { isDisposableEmail } from "@/lib/safety/email";
 import { getLegalVersions, logLegalAcceptance } from "@/lib/safety/policy";
 import { mapAuthError, signupSchema } from "@/lib/validators/auth";
+import { getKillSwitches } from "@/lib/ops/kill-switches";
+import { verifyAndConsumeInviteCode } from "@/lib/ops/invite-codes";
+import { copy } from "@/lib/copy";
 
 const signupIpLimiter = new InMemorySlidingWindowLimiter(10, 15 * 60_000);
 
@@ -23,7 +26,26 @@ export async function signupAction(input: {
   password: string;
   displayName: string;
   birthdate: string;
+  inviteCode?: string;
 }): Promise<SignupActionResult> {
+  const switches = await getKillSwitches();
+  if (switches.signups_disabled) {
+    return {
+      success: false,
+      formError: copy.errors.signupsDisabled,
+    };
+  }
+  if (switches.invite_only) {
+    const valid = await verifyAndConsumeInviteCode(input.inviteCode ?? "");
+    if (!valid) {
+      return {
+        success: false,
+        formError: input.inviteCode?.trim()
+          ? copy.errors.invalidInvite
+          : copy.errors.inviteRequired,
+      };
+    }
+  }
   const reqHeaders = headers();
   const ip = reqHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   const rate = await signupIpLimiter.check(ip);

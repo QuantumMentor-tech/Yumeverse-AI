@@ -5,6 +5,8 @@ import { getTodayCostUsd } from "@/lib/usage/cost";
 import { getServiceMode, llmCircuitBreaker } from "@/lib/usage/budget";
 import { getDefaultQuotaLimits, getUtcDateString } from "@/lib/usage/quota";
 import { AdminUsageControls } from "@/components/features/admin-usage-controls";
+import { AdminKillSwitchesPanel } from "@/components/features/admin-kill-switches";
+import { getKillSwitches } from "@/lib/ops/kill-switches";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,10 +23,11 @@ export default async function AdminUsagePage() {
     .toISOString()
     .slice(0, 10);
 
-  const [todayCost, serviceMode, { data: dailyTotals }, { data: todayUsers }, { data: todayEvents }, { count: queuedJobs }] =
+  const [todayCost, serviceMode, killSwitches, { data: dailyTotals }, { data: todayUsers }, { data: todayEvents }, { count: queuedJobs }] =
     await Promise.all([
       getTodayCostUsd(),
       getServiceMode(),
+      getKillSwitches(),
       admin
         .from("daily_totals")
         .select("*")
@@ -244,6 +247,8 @@ export default async function AdminUsagePage() {
           )}
         </CardContent>
       </Card>
+
+      <AdminKillSwitchesPanel initialSwitches={killSwitches} />
     </div>
   );
 }
