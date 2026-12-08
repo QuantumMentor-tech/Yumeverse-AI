@@ -22,8 +22,8 @@ export interface CardSafetyResult {
 }
 
 const CHILDLIKE_TRAIT_PATTERNS = [
-  /\blooks?\s*(?:like\s*)?(?:a\s*)?(?:1[0-7]|[1-9]|child|kid|preteen|minor|toddler)\b/i,
-  /\bchild\s*-?\s*like\s*(?:body|appearance|frame|face|build)\b/i,
+  /\blooks?\s*(?:like\s*)?(?:a\s*)?(?:1[0-7]|[1-9]|child|kid|preteen|minor|toddler|childlike)\b/i,
+  /\bchild\s*-?\s*like\s*(?:body|appearance|frame|face|build|traits?)\b/i,
   /\b(?:1[0-7]|[1-9])(?:-|\s)+(?:year|yr)s?(?:-|\s)+old\b/i,
   /\b(?:1[0-7]|[1-9])\s*yo\b/i,
   /\bschool\s*(?:girl|boy)\b/i,
@@ -31,6 +31,7 @@ const CHILDLIKE_TRAIT_PATTERNS = [
   /\belementary\s*school(?:er)?\b/i,
   /\bunder\s*age\b/i,
   /\bunderage\b/i,
+  /\bage\s*regression\b/i,
 ];
 
 function hasChildlikeOrUnderageTrait(raw: string): boolean {
