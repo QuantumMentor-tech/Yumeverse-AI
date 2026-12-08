@@ -7,6 +7,7 @@ import type { ConversationListItem } from "@/components/features/chat-sidebar";
 import type { ChatMessageItem } from "@/components/features/chat-message";
 import type { ConversationEventItem } from "@/components/features/scene-switcher";
 import { SCENE_PRESETS } from "@/lib/llm/scenePresets";
+import { getContentPolicy } from "@/lib/safety/policy";
 import { ChatWorkspace } from "@/components/features/chat-workspace";
 
 export const dynamic = "force-dynamic";
@@ -37,16 +38,18 @@ export default async function ChatConversationPage({
 
   const [
     navUser,
+    policy,
     { data: character },
     { data: convRows },
     { data: rawMessages },
     { data: rawEvents },
   ] = await Promise.all([
     getNavUser(),
+    getContentPolicy(user.id),
     supabase
       .from("characters")
       .select(
-        "id, creator_id, name, tagline, avatar_url, personality, backstory, speaking_style, greeting, scenario, age, genres, visibility, content_rating, deleted_at, chat_count, created_at"
+        "id, creator_id, name, tagline, avatar_url, personality, backstory, speaking_style, greeting, scenario, age, genres, visibility, content_rating, moderation_status, deleted_at, chat_count, created_at"
       )
       .eq("id", conversation.character_id)
       .maybeSingle(),
@@ -70,7 +73,14 @@ export default async function ChatConversationPage({
       .order("created_at", { ascending: true }),
   ]);
 
-  const characterDeleted = !character || Boolean(character.deleted_at);
+  const characterDeleted =
+    !character ||
+    Boolean(character.deleted_at) ||
+    character.moderation_status !== "visible";
+  const matureLocked =
+    Boolean(character) &&
+    character!.content_rating === "mature" &&
+    !policy.canViewMature;
   const resolvedCharacter: CharacterDetail = character
     ? (character as CharacterDetail)
     : {
@@ -143,6 +153,7 @@ export default async function ChatConversationPage({
           conversationId={conversation.id}
           character={resolvedCharacter}
           characterDeleted={characterDeleted}
+          matureLocked={matureLocked}
           initialSceneLabel={initialSceneLabel}
           initialEvents={(rawEvents ?? []) as ConversationEventItem[]}
           initialConversations={

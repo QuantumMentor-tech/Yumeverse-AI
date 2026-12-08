@@ -2,6 +2,7 @@ import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { apiError } from "@/lib/api/error";
 import { chatRateLimiter } from "@/lib/rate-limit";
 import { chatMessageSchema } from "@/lib/validators/chat";
+import { getContentPolicy } from "@/lib/safety/policy";
 import { checkInputWithClassifier } from "@/lib/safety/checkInput";
 import { getCrisisResponse } from "@/lib/safety/crisis";
 import { completeChat } from "@/lib/llm/client";
@@ -35,6 +36,15 @@ export async function POST(request: Request) {
 
   if (!user) {
     return apiError(401, "UNAUTHORIZED", "Please log in to continue.");
+  }
+
+  const policy = await getContentPolicy(user.id);
+  if (policy.status !== "active") {
+    return apiError(
+      403,
+      "ACCOUNT_RESTRICTED",
+      "Your account is currently restricted."
+    );
   }
 
   const rate = await chatRateLimiter.check(user.id);
@@ -142,7 +152,7 @@ export async function POST(request: Request) {
       supabase
         .from("characters")
         .select(
-          "name, age, personality, backstory, speaking_style, scenario, genres, example_dialogues"
+          "name, age, personality, backstory, speaking_style, scenario, genres, example_dialogues, content_rating, moderation_status, deleted_at"
         )
         .eq("id", conversation.character_id)
         .single(),
@@ -159,8 +169,20 @@ export async function POST(request: Request) {
         .order("created_at", { ascending: true }),
     ]);
 
-  if (!character) {
-    return apiError(404, "NOT_FOUND", "Character not found.");
+  if (!character || character.deleted_at || character.moderation_status !== "visible") {
+    return apiError(
+      403,
+      "CHARACTER_UNAVAILABLE",
+      "This character is unavailable."
+    );
+  }
+
+  if (character.content_rating === "mature" && !policy.canViewMature) {
+    return apiError(
+      403,
+      "MATURE_LOCKED",
+      "Turn on mature mode in Settings to continue."
+    );
   }
 
   const promptMessages = (historyRows ?? []) as PromptMessageRecord[];
@@ -191,7 +213,7 @@ export async function POST(request: Request) {
       scenario_override: conversation.scenario_override ?? null,
     },
     recentMessages: promptMessages,
-    adultMode: Boolean(profile?.adult_mode),
+    adultMode: policy.canViewMature,
     relationshipState: memoryContext.state,
     memories: memoryContext.memories.map((m) => ({
       id: m.id,

@@ -2,25 +2,7 @@ import {
   evaluateSafetyRules,
   type SafetyCheckResult,
 } from "@/lib/safety/rules";
-
-export interface SafetyClassifierHook {
-  classify(text: string): Promise<SafetyCheckResult>;
-}
-
-/**
- * Optional second-pass classifier stub.
- * Activated only when SAFETY_CLASSIFIER_ENABLED=true.
- * Replace this stub with your moderation API call when ready to configure.
- */
-async function runOptionalSecondPassClassifier(
-  _text: string
-): Promise<SafetyCheckResult | null> {
-  if (process.env.SAFETY_CLASSIFIER_ENABLED !== "true") {
-    return null;
-  }
-  // Documented stub: configure external moderation provider here when enabled.
-  return null;
-}
+import { runSafetyClassifier } from "@/lib/safety/classifier";
 
 export function checkInput(text: string): SafetyCheckResult {
   return evaluateSafetyRules(text);
@@ -34,7 +16,7 @@ export async function checkInputWithClassifier(
     return deterministic;
   }
 
-  const secondary = await runOptionalSecondPassClassifier(text);
+  const secondary = await runSafetyClassifier(text);
   if (secondary && !secondary.allowed) {
     return secondary;
   }

@@ -105,7 +105,10 @@ export function buildCharacterFilterQuery<T extends FilterableQuery<T>>(
     adultMode = false,
   } = params;
 
-  let query = baseQuery.eq("visibility", "public").is("deleted_at", null);
+  let query = baseQuery
+    .eq("visibility", "public")
+    .eq("moderation_status", "visible")
+    .is("deleted_at", null);
 
   if (!adultMode) {
     query = query.eq("content_rating", "general");

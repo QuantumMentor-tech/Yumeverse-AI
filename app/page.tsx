@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { getContentPolicy } from "@/lib/safety/policy";
 import {
   fetchCharacters,
   type CharacterPageResult,
@@ -33,14 +34,8 @@ export default async function HomePage({
   ) {
     try {
       const supabase = await createClient();
-      if (user) {
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("adult_mode")
-          .eq("id", user.id)
-          .maybeSingle();
-        adultMode = Boolean(profile?.adult_mode);
-      }
+      const policy = await getContentPolicy(user?.id ?? null);
+      adultMode = policy.canViewMature;
 
       initialBrowseData = await fetchCharacters(supabase, {
         search: initialSearch,

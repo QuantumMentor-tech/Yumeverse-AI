@@ -22,6 +22,7 @@ export default function SignupPage() {
   const [password, setPassword] = React.useState("");
   const [displayName, setDisplayName] = React.useState("");
   const [birthdate, setBirthdate] = React.useState("");
+  const [acceptLegal, setAcceptLegal] = React.useState(false);
   const [fieldErrors, setFieldErrors] = React.useState<
     NonNullable<SignupActionResult["fieldErrors"]>
   >({});
@@ -56,6 +57,13 @@ export default function SignupPage() {
         }
       }
       setFieldErrors(nextErrors);
+      return;
+    }
+
+    if (!acceptLegal) {
+      setFormError(
+        "Please accept the Terms of Service and Privacy Policy to continue."
+      );
       return;
     }
 
@@ -226,6 +234,32 @@ export default function SignupPage() {
             {fieldErrors.birthdate && (
               <p className="text-xs text-danger">{fieldErrors.birthdate}</p>
             )}
+          </div>
+
+          <div className="space-y-2 rounded-md border border-border bg-surface-2/50 p-3 text-xs text-muted-foreground">
+            <label className="flex items-start gap-2 cursor-pointer text-foreground">
+              <input
+                type="checkbox"
+                checked={acceptLegal}
+                onChange={(e) => setAcceptLegal(e.target.checked)}
+                className="mt-0.5 h-4 w-4"
+              />
+              <span>
+                I accept the{" "}
+                <Link href="/terms" className="text-primary underline">
+                  Terms of Service
+                </Link>{" "}
+                and{" "}
+                <Link href="/privacy" className="text-primary underline">
+                  Privacy Policy
+                </Link>
+                .
+              </span>
+            </label>
+            <p>
+              Note: Conversations are processed by third-party AI model
+              providers to generate character replies.
+            </p>
           </div>
 
           <Button

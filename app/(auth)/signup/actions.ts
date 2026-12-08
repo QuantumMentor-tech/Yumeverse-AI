@@ -1,7 +1,13 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { headers } from "next/headers";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
+import { InMemorySlidingWindowLimiter } from "@/lib/rate-limit";
+import { isDisposableEmail } from "@/lib/safety/email";
+import { getLegalVersions, logLegalAcceptance } from "@/lib/safety/policy";
 import { mapAuthError, signupSchema } from "@/lib/validators/auth";
+
+const signupIpLimiter = new InMemorySlidingWindowLimiter(10, 15 * 60_000);
 
 export interface SignupActionResult {
   success: boolean;
@@ -18,6 +24,16 @@ export async function signupAction(input: {
   displayName: string;
   birthdate: string;
 }): Promise<SignupActionResult> {
+  const reqHeaders = headers();
+  const ip = reqHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const rate = await signupIpLimiter.check(ip);
+  if (!rate.allowed) {
+    return {
+      success: false,
+      formError: `Too many signup attempts. Please wait ${rate.retryAfterSeconds}s.`,
+    };
+  }
+
   const parsed = signupSchema.safeParse(input);
   if (!parsed.success) {
     const fieldErrors: SignupActionResult["fieldErrors"] = {};
@@ -30,6 +46,15 @@ export async function signupAction(input: {
       }
     }
     return { success: false, fieldErrors };
+  }
+
+  if (isDisposableEmail(parsed.data.email)) {
+    return {
+      success: false,
+      fieldErrors: {
+        email: "Disposable email addresses are not allowed.",
+      },
+    };
   }
 
   try {
@@ -61,6 +86,33 @@ export async function signupAction(input: {
         formError:
           "An account with this email already exists. Try logging in instead.",
       };
+    }
+
+    if (data.user) {
+      const { termsVersion, privacyVersion } = getLegalVersions();
+      const admin = createAdminClient();
+      await admin
+        .from("profiles")
+        .update({
+          terms_version_accepted: termsVersion,
+          terms_accepted_at: new Date().toISOString(),
+        })
+        .eq("id", data.user.id);
+
+      await Promise.all([
+        logLegalAcceptance({
+          userId: data.user.id,
+          document: "terms",
+          version: termsVersion,
+          ip,
+        }),
+        logLegalAcceptance({
+          userId: data.user.id,
+          document: "privacy",
+          version: privacyVersion,
+          ip,
+        }),
+      ]);
     }
 
     const isDev = process.env.NODE_ENV !== "production";

@@ -6,7 +6,9 @@ import type { CharacterDetail } from "@/lib/characters/queries";
 import { getGenreLabel } from "@/lib/characters/schemas";
 import { AppShell } from "@/components/features/app-shell";
 import { CharacterAvatar } from "@/components/features/character-avatar";
+import { MatureInterstitial } from "@/components/features/mature-interstitial";
 import { ReportDialog } from "@/components/features/report-dialog";
+import { getContentPolicy } from "@/lib/safety/policy";
 import { StartChatButton } from "@/components/features/start-chat-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -30,25 +32,33 @@ export default async function CharacterDetailPage({
     supabase
       .from("characters")
       .select(
-        "id, creator_id, is_official, deleted_at, name, tagline, avatar_url, personality, backstory, speaking_style, greeting, alternate_greetings, example_dialogues, scenario, age, genres, visibility, content_rating, chat_count, created_at"
+        "id, creator_id, is_official, deleted_at, moderation_status, name, tagline, avatar_url, personality, backstory, speaking_style, greeting, alternate_greetings, example_dialogues, scenario, age, genres, visibility, content_rating, chat_count, created_at"
       )
       .eq("id", params.id)
       .is("deleted_at", null)
       .maybeSingle(),
   ]);
 
+  const policy = await getContentPolicy(user?.id ?? null);
+
   if (error || !data) {
     notFound();
   }
 
-  const character = data as CharacterDetail;
+  const character = data as CharacterDetail & { moderation_status?: string };
   const isOwner =
     Boolean(user) &&
     character.creator_id === user?.id &&
     !character.is_official;
 
-  return (
-    <AppShell>
+  if (character.moderation_status !== "visible" && !isOwner) {
+    notFound();
+  }
+  if (character.content_rating === "mature" && !policy.canViewMature) {
+    notFound();
+  }
+
+  const content = (
       <div className="mx-auto max-w-5xl space-y-6 px-4 py-8">
         <Link
           href="/"
@@ -224,6 +234,17 @@ export default async function CharacterDetailPage({
           </div>
         </div>
       </div>
+  );
+
+  return (
+    <AppShell>
+      {character.content_rating === "mature" ? (
+        <MatureInterstitial characterId={character.id}>
+          {content}
+        </MatureInterstitial>
+      ) : (
+        content
+      )}
     </AppShell>
   );
 }

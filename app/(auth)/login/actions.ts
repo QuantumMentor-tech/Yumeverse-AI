@@ -1,7 +1,11 @@
 "use server";
 
+import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { InMemorySlidingWindowLimiter } from "@/lib/rate-limit";
 import { loginSchema, mapAuthError } from "@/lib/validators/auth";
+
+const loginIpLimiter = new InMemorySlidingWindowLimiter(20, 15 * 60_000);
 
 export interface LoginActionResult {
   success: boolean;
@@ -15,6 +19,16 @@ export async function loginAction(input: {
   password: string;
   returnTo?: string;
 }): Promise<LoginActionResult> {
+  const reqHeaders = headers();
+  const ip = reqHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const rate = await loginIpLimiter.check(ip);
+  if (!rate.allowed) {
+    return {
+      success: false,
+      formError: `Too many login attempts. Please wait ${rate.retryAfterSeconds}s.`,
+    };
+  }
+
   const parsed = loginSchema.safeParse({
     email: input.email,
     password: input.password,

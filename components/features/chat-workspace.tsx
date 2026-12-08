@@ -36,6 +36,7 @@ interface ChatWorkspaceProps {
   conversationId: string;
   character: CharacterDetail;
   characterDeleted?: boolean;
+  matureLocked?: boolean;
   initialSceneLabel?: string | null;
   initialEvents?: ConversationEventItem[];
   initialConversations: ConversationListItem[];
@@ -46,6 +47,7 @@ export function ChatWorkspace({
   conversationId,
   character,
   characterDeleted = false,
+  matureLocked = false,
   initialSceneLabel = null,
   initialEvents = [],
   initialConversations,
@@ -594,7 +596,20 @@ export function ChatWorkspace({
             role="status"
             className="border-b border-border bg-surface-2 px-4 py-2 text-center text-xs text-muted-foreground"
           >
-            Character removed. This conversation is read-only.
+            This character is unavailable. This conversation is read-only.
+          </div>
+        )}
+
+        {matureLocked && !characterDeleted && (
+          <div
+            role="status"
+            className="border-b border-accent/40 bg-accent/10 px-4 py-2 text-center text-xs text-foreground"
+          >
+            Turn on mature mode in{" "}
+            <Link href="/settings" className="text-primary underline">
+              Settings
+            </Link>{" "}
+            to continue.
           </div>
         )}
 
@@ -754,7 +769,7 @@ export function ChatWorkspace({
           onSend={handleComposerSend}
           onStop={handleStop}
           isStreaming={isStreaming}
-          disabled={characterDeleted || isOffline || retryCountdown > 0}
+          disabled={characterDeleted || matureLocked || isOffline || retryCountdown > 0}
         />
       </div>
 
