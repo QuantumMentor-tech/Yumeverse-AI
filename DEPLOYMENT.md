@@ -36,3 +36,15 @@ The database schema defaults to `vector(1024)` (`EMBEDDING_DIM=1024`). If you sw
    pnpm exec tsx scripts/reembed-memories.ts
    ```
 
+## 6. Usage Metrics Retention (`METRICS_RETENTION_DAYS`)
+- **Locally**: Run `node scripts/cleanup-usage.ts` on demand or via Windows Task Scheduler.
+- **Production (Supabase `pg_cron`)**: Enable the `pg_cron` extension in Supabase Dashboard and schedule daily cleanup:
+  ```sql
+  select cron.schedule(
+    'cleanup-usage-events',
+    '0 3 * * *',
+    $$select public.cleanup_old_usage_events(90);$$
+  );
+  ```
+
+

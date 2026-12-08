@@ -151,6 +151,29 @@ begin
   if exists (select 1 from public.moderation_actions) then
     raise exception 'RLS FAILURE: Bob could read moderation_actions';
   end if;
+
+  -- Phase 6: Bob cannot read Alice's daily_usage, write his own, or read usage_events/daily_totals/system_settings
+  if exists (select 1 from public.daily_usage where user_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1') then
+    raise exception 'RLS FAILURE: Bob could read Alice daily_usage';
+  end if;
+
+  begin
+    insert into public.daily_usage (user_id, usage_date, messages)
+    values ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2', current_date, 0);
+    raise exception 'RLS FAILURE: Bob could insert his own daily_usage';
+  exception when others then
+    -- expected
+  end;
+
+  if exists (select 1 from public.usage_events) then
+    raise exception 'RLS FAILURE: Bob could read usage_events';
+  end if;
+  if exists (select 1 from public.daily_totals) then
+    raise exception 'RLS FAILURE: Bob could read daily_totals';
+  end if;
+  if exists (select 1 from public.system_settings) then
+    raise exception 'RLS FAILURE: Bob could read system_settings';
+  end if;
 end $$;
 
 -- Phase 5: audit_log rejects UPDATE and DELETE even for postgres/service_role
