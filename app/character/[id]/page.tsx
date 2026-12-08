@@ -3,6 +3,10 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Edit2, MessageSquare } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import type { CharacterDetail } from "@/lib/characters/queries";
+import {
+  getCachedCharacterDetail,
+  setCachedCharacterDetail,
+} from "@/lib/characters/cache";
 import { getGenreLabel } from "@/lib/characters/schemas";
 import { AppShell } from "@/components/features/app-shell";
 import { CharacterAvatar } from "@/components/features/character-avatar";
@@ -22,26 +26,33 @@ export default async function CharacterDetailPage({
   params: { id: string };
 }) {
   const supabase = await createClient();
-  const [
-    {
-      data: { user },
-    },
-    { data, error },
-  ] = await Promise.all([
-    supabase.auth.getUser(),
-    supabase
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const policy = await getContentPolicy(user?.id ?? null);
+
+  let data: (CharacterDetail & { moderation_status?: string }) | null =
+    await getCachedCharacterDetail(params.id, policy.canViewMature);
+
+  if (!data) {
+    const res = await supabase
       .from("characters")
       .select(
         "id, creator_id, is_official, deleted_at, moderation_status, name, tagline, avatar_url, personality, backstory, speaking_style, greeting, alternate_greetings, example_dialogues, scenario, age, genres, visibility, content_rating, chat_count, created_at"
       )
       .eq("id", params.id)
       .is("deleted_at", null)
-      .maybeSingle(),
-  ]);
+      .maybeSingle();
 
-  const policy = await getContentPolicy(user?.id ?? null);
+    if (!res.error && res.data) {
+      data = res.data as CharacterDetail & { moderation_status?: string };
+      if (data.visibility === "public" && data.moderation_status === "visible") {
+        await setCachedCharacterDetail(params.id, policy.canViewMature, data);
+      }
+    }
+  }
 
-  if (error || !data) {
+  if (!data) {
     notFound();
   }
 

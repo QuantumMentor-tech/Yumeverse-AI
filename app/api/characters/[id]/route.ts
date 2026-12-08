@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { apiError } from "@/lib/api/error";
 import { characterInputSchema } from "@/lib/characters/schemas";
+import { invalidateCharacterCache } from "@/lib/characters/cache";
 import { checkCharacterCard } from "@/lib/safety/checkCard";
 
 const visibilityPatchSchema = z.object({
@@ -66,6 +67,7 @@ export async function PATCH(
     if (error || !updated) {
       return apiError(500, "DB_ERROR", "Failed to update visibility.");
     }
+    await invalidateCharacterCache(params.id);
     return NextResponse.json({ character: updated });
   }
 
@@ -126,6 +128,7 @@ export async function PATCH(
     return apiError(500, "DB_ERROR", "Failed to update character.");
   }
 
+  await invalidateCharacterCache(params.id);
   return NextResponse.json({ character: updated });
 }
 
@@ -173,5 +176,6 @@ export async function DELETE(
     .remove([`${user.id}/${params.id}.webp`])
     .catch(() => null);
 
+  await invalidateCharacterCache(params.id);
   return NextResponse.json({ deleted: true });
 }

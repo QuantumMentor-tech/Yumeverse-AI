@@ -1,6 +1,7 @@
 import { LlmError, mapStatusToLlmError } from "@/lib/llm/errors";
 import { parseSseStream } from "@/lib/llm/stream";
 import { getLlmConfig, type StreamChatOptions } from "@/lib/llm/types";
+import { llmCircuitBreaker } from "@/lib/usage/budget";
 
 const RETRY_DELAYS_MS = [500, 1500] as const;
 
@@ -43,6 +44,14 @@ async function fetchWithRetry(
     throw new LlmError(
       "LLM_UNAVAILABLE",
       "LLM service is not configured.",
+      503
+    );
+  }
+
+  if (!llmCircuitBreaker.canExecute()) {
+    throw new LlmError(
+      "LLM_UNAVAILABLE",
+      "The AI model is temporarily busy. Please try again shortly.",
       503
     );
   }
@@ -90,12 +99,14 @@ async function fetchWithRetry(
       });
 
       if (response.ok) {
+        llmCircuitBreaker.recordSuccess();
         return { response, cleanup };
       }
 
       cleanup();
 
       if (!shouldRetryStatus(response.status) || attempt === maxAttempts - 1) {
+        if (response.status >= 500) llmCircuitBreaker.recordFailure();
         throw mapStatusToLlmError(response.status);
       }
 
@@ -113,6 +124,7 @@ async function fetchWithRetry(
 
       if (timedOut || isAbortError(err)) {
         if (attempt === maxAttempts - 1) {
+          llmCircuitBreaker.recordFailure();
           throw new LlmError(
             "LLM_TIMEOUT",
             "The AI took too long to respond. Please try again.",
@@ -124,6 +136,7 @@ async function fetchWithRetry(
       }
 
       if (attempt === maxAttempts - 1) {
+        llmCircuitBreaker.recordFailure();
         throw new LlmError(
           "LLM_UNAVAILABLE",
           "Unable to reach the AI service. Please try again.",

@@ -9,6 +9,9 @@ import {
   type PromptMessageRecord,
 } from "@/lib/llm/promptBuilder";
 import { createSseResponse, streamWithOutputSafety } from "@/lib/chat/sse";
+import { getContentPolicy, isStaffRole } from "@/lib/safety/policy";
+import { getServiceMode } from "@/lib/usage/budget";
+import { reserveQuota } from "@/lib/usage/quota";
 
 export async function POST(request: Request) {
   const supabase = await createClient();
@@ -18,6 +21,24 @@ export async function POST(request: Request) {
 
   if (!user) {
     return apiError(401, "UNAUTHORIZED", "Please log in to continue.");
+  }
+
+  const [policy, serviceMode] = await Promise.all([
+    getContentPolicy(user.id),
+    getServiceMode(),
+  ]);
+
+  if (serviceMode !== "normal" && !isStaffRole(policy.role)) {
+    return apiError(
+      503,
+      "FEATURE_LIMITED",
+      "Continue is temporarily paused while the service is busy."
+    );
+  }
+
+  const quota = await reserveQuota(user.id, "regenerations", policy.role);
+  if (!quota.allowed) {
+    return apiError(429, "QUOTA_EXCEEDED", "Daily regeneration limit reached.");
   }
 
   const rate = await chatRateLimiter.check(user.id);

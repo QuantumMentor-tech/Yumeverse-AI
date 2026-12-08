@@ -1,14 +1,20 @@
 import Link from "next/link";
+import { DonationButton } from "@/components/features/donation-button";
+import { CookieConsentBanner } from "@/components/features/cookie-consent-banner";
 
 export function Footer() {
+  const donationUrl = process.env.DONATION_URL || "";
+  const adsEnabled = process.env.ADS_ENABLED === "true";
+
   return (
     <footer className="border-t border-border bg-surface/60 py-8 pb-24 md:pb-8">
       <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 text-sm text-muted-foreground md:flex-row">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <span className="font-heading font-semibold gradient-text">
             Yumeverse
           </span>
           <span>• Adults only (18+)</span>
+          <DonationButton donationUrl={donationUrl} />
         </div>
 
         <nav
@@ -53,6 +59,7 @@ export function Footer() {
           </Link>
         </nav>
       </div>
+      <CookieConsentBanner adsEnabled={adsEnabled} />
     </footer>
   );
 }

@@ -6,6 +6,11 @@ import { completeChat } from "@/lib/llm/client";
 import { checkInputWithClassifier } from "@/lib/safety/checkInput";
 import { checkCharacterCard } from "@/lib/safety/checkCard";
 import { ALLOWED_GENRE_SLUGS } from "@/lib/characters/schemas";
+import { getContentPolicy, isStaffRole } from "@/lib/safety/policy";
+import { getServiceMode } from "@/lib/usage/budget";
+import { releaseQuota, reserveQuota } from "@/lib/usage/quota";
+import { recordUsageEvent } from "@/lib/usage/cost";
+import { getLlmConfig } from "@/lib/llm/types";
 import {
   draftRequestSchema,
   parseAndCoerceDraftJson,
@@ -43,6 +48,30 @@ export async function POST(request: Request) {
 
   if (!user) {
     return apiError(401, "UNAUTHORIZED", "Please log in to continue.");
+  }
+
+  const policy = await getContentPolicy(user.id);
+  const serviceMode = await getServiceMode();
+  if (serviceMode !== "normal" && !isStaffRole(policy.role)) {
+    return apiError(
+      503,
+      "FEATURE_LIMITED",
+      "AI character drafting is temporarily paused while the service is busy."
+    );
+  }
+
+  const quota = await reserveQuota(user.id, "drafts", policy.role);
+  if (!quota.allowed) {
+    return NextResponse.json(
+      {
+        error: {
+          code: "QUOTA_EXCEEDED",
+          message: "Daily AI draft limit reached.",
+          resetsAt: quota.resetsAt,
+        },
+      },
+      { status: 429 }
+    );
   }
 
   const rate = await draftRateLimiter.check(user.id);
@@ -105,12 +134,24 @@ export async function POST(request: Request) {
   }
 
   if (!validDraft) {
+    await releaseQuota(user.id, "drafts");
     return apiError(
       422,
       "DRAFT_FAILED",
       "Couldn't generate a draft. Try rephrasing."
     );
   }
+
+  void recordUsageEvent({
+    userId: user.id,
+    kind: "draft",
+    model: getLlmConfig().model,
+    inputTokens: 200,
+    outputTokens: 600,
+    latencyMs: 0,
+    status: "ok",
+    estimated: true,
+  });
 
   return NextResponse.json({ draft: validDraft });
 }

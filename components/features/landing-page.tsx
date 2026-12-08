@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CharacterCard } from "@/components/features/character-card";
 import { CharacterGrid } from "@/components/features/character-grid";
+import { AdSlot } from "@/components/features/ad-slot";
 import type {
   CharacterPageResult,
   CharacterSummary,
@@ -41,6 +42,9 @@ export function LandingPage({
   initialBrowseData,
   initialSearch,
 }: LandingPageProps) {
+  const adsEnabled = process.env.ADS_ENABLED === "true";
+  const adsProvider = process.env.ADS_PROVIDER || "none";
+
   return (
     <div className="mx-auto max-w-7xl space-y-16 px-4 py-8 md:py-12">
       {/* Hero */}
@@ -126,6 +130,13 @@ export function LandingPage({
           initialSearch={initialSearch}
         />
       </div>
+
+      <AdSlot
+        enabled={adsEnabled}
+        provider={adsProvider}
+        adultModeOn={false}
+        slotId="landing-bottom"
+      />
 
       {/* Final CTA */}
       <section className="rounded-card border border-border bg-surface p-8 text-center space-y-4">

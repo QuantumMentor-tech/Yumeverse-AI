@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
@@ -10,7 +11,14 @@ import {
   Brain,
   WifiOff,
 } from "lucide-react";
-import { MemorySheet } from "@/components/features/memory-sheet";
+import { UsageMeterBadge } from "@/components/features/usage-meter";
+import { DonationButton } from "@/components/features/donation-button";
+
+const MemorySheet = dynamic(
+  () =>
+    import("@/components/features/memory-sheet").then((m) => m.MemorySheet),
+  { ssr: false }
+);
 import type { CharacterDetail } from "@/lib/characters/queries";
 import type { CrisisResource } from "@/lib/safety/crisis-resources";
 import { CharacterAvatar } from "@/components/features/character-avatar";
@@ -81,6 +89,10 @@ export function ChatWorkspace({
     React.useState<ChatMessageItem | null>(null);
   const [memorySheetOpen, setMemorySheetOpen] = React.useState(false);
   const [isMutating, setIsMutating] = React.useState(false);
+  const [usageTick, setUsageTick] = React.useState(0);
+  const [quotaExceeded, setQuotaExceeded] = React.useState(false);
+  const [quotaResetsAt, setQuotaResetsAt] = React.useState<string | null>(null);
+  const [serviceMode, setServiceMode] = React.useState<string>("normal");
 
   const scrollContainerRef = React.useRef<HTMLDivElement | null>(null);
   const nearBottomRef = React.useRef(true);
@@ -347,6 +359,7 @@ export function ChatWorkspace({
       setIsStreaming(false);
       setWaitingForFirstToken(false);
       abortRef.current = null;
+      setUsageTick((t) => t + 1);
     }
   }
 
@@ -399,6 +412,7 @@ export function ChatWorkspace({
       setIsStreaming(false);
       setWaitingForFirstToken(false);
       abortRef.current = null;
+      setUsageTick((t) => t + 1);
     }
   }
 
@@ -443,6 +457,7 @@ export function ChatWorkspace({
       setIsStreaming(false);
       setWaitingForFirstToken(false);
       abortRef.current = null;
+      setUsageTick((t) => t + 1);
     }
   }
 
@@ -560,6 +575,14 @@ export function ChatWorkspace({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <UsageMeterBadge
+              refreshTick={usageTick}
+              onStatusChange={(info) => {
+                setQuotaExceeded(info.quotaExceeded);
+                setQuotaResetsAt(info.resetsAt);
+                setServiceMode(info.serviceMode);
+              }}
+            />
             <Button
               type="button"
               size="sm"
@@ -591,6 +614,36 @@ export function ChatWorkspace({
         </div>
 
         {/* Status Banners */}
+        {serviceMode === "conserve" && (
+          <div
+            role="status"
+            className="border-b border-warning/40 bg-warning/10 px-4 py-1.5 text-center text-xs text-warning"
+          >
+            Yumeverse is busy. Some features are temporarily limited.
+          </div>
+        )}
+
+        {(serviceMode === "at_capacity" || quotaExceeded) && (
+          <div
+            role="status"
+            className="flex flex-wrap items-center justify-center gap-3 border-b border-danger/40 bg-danger/10 px-4 py-2 text-xs text-danger"
+          >
+            <span>
+              {serviceMode === "at_capacity"
+                ? "We've reached today's free capacity. Chats reset at 00:00 UTC."
+                : `Daily message limit reached. Resets at ${
+                    quotaResetsAt
+                      ? new Date(quotaResetsAt).toLocaleTimeString([], {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })
+                      : "00:00 UTC"
+                  }.`}
+            </span>
+            <DonationButton donationUrl={process.env.NEXT_PUBLIC_DONATION_URL} />
+          </div>
+        )}
+
         {characterDeleted && (
           <div
             role="status"
@@ -769,7 +822,14 @@ export function ChatWorkspace({
           onSend={handleComposerSend}
           onStop={handleStop}
           isStreaming={isStreaming}
-          disabled={characterDeleted || matureLocked || isOffline || retryCountdown > 0}
+          disabled={
+            characterDeleted ||
+            matureLocked ||
+            quotaExceeded ||
+            serviceMode === "at_capacity" ||
+            isOffline ||
+            retryCountdown > 0
+          }
         />
       </div>
 

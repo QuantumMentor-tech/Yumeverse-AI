@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { apiError } from "@/lib/api/error";
 import { characterInputSchema } from "@/lib/characters/schemas";
+import { invalidateCharacterCache } from "@/lib/characters/cache";
 import { checkCharacterCard } from "@/lib/safety/checkCard";
 
 export async function GET() {
@@ -118,5 +119,6 @@ export async function POST(request: Request) {
     return apiError(500, "DB_ERROR", "Failed to create character.");
   }
 
+  await invalidateCharacterCache(created.id);
   return NextResponse.json({ character: created }, { status: 201 });
 }

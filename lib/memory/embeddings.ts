@@ -1,3 +1,5 @@
+import { recordUsageEvent } from "@/lib/usage/cost";
+
 export type EmbeddingErrorCode =
   | "EMBEDDING_TIMEOUT"
   | "EMBEDDING_RATE_LIMITED"
@@ -181,6 +183,22 @@ export async function embedBatch(
           );
         }
         return vec;
+      });
+
+      const approxTokens = normalizedInputs.reduce(
+        (sum, t) => sum + Math.ceil(t.length / 3.5),
+        0
+      );
+      void recordUsageEvent({
+        userId: null,
+        kind: "embedding",
+        model: config.model,
+        inputTokens: 0,
+        outputTokens: 0,
+        embeddingTokens: approxTokens,
+        latencyMs: 0,
+        status: "ok",
+        estimated: true,
       });
 
       return vectors;

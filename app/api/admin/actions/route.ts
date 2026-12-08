@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getStaffContext, writeAuditLog } from "@/lib/admin/auth";
+import { invalidateCharacterCache } from "@/lib/characters/cache";
 
 const moderationActionSchema = z.object({
   reportId: z.string().uuid().optional().nullable(),
@@ -70,11 +71,13 @@ export async function POST(request: Request) {
         .update({ moderation_status: "visible" })
         .eq("id", targetId);
     }
+    await invalidateCharacterCache(targetId);
   } else if (targetType === "avatar" && action === "remove") {
     await admin
       .from("characters")
       .update({ avatar_url: null })
       .eq("id", targetId);
+    await invalidateCharacterCache(targetId);
   } else if (targetType === "user") {
     if (action === "warn") {
       await admin

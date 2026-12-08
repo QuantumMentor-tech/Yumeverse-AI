@@ -9,6 +9,9 @@ import {
   type PromptMessageRecord,
 } from "@/lib/llm/promptBuilder";
 import { createSseResponse, streamWithOutputSafety } from "@/lib/chat/sse";
+import { getContentPolicy, isStaffRole } from "@/lib/safety/policy";
+import { getServiceMode } from "@/lib/usage/budget";
+import { getDefaultQuotaLimits, releaseQuota, reserveQuota } from "@/lib/usage/quota";
 
 const MAX_VARIANTS_PER_TURN = 8;
 
@@ -20,6 +23,34 @@ export async function POST(request: Request) {
 
   if (!user) {
     return apiError(401, "UNAUTHORIZED", "Please log in to continue.");
+  }
+
+  const [policy, serviceMode] = await Promise.all([
+    getContentPolicy(user.id),
+    getServiceMode(),
+  ]);
+
+  if (serviceMode === "at_capacity" && !isStaffRole(policy.role)) {
+    return apiError(
+      503,
+      "AT_CAPACITY",
+      "We've reached today's free capacity. Chats reset at 00:00 UTC."
+    );
+  }
+
+  const regenLimit =
+    serviceMode === "conserve"
+      ? Math.max(1, Math.floor(getDefaultQuotaLimits().regenerations * 0.5))
+      : undefined;
+
+  const quota = await reserveQuota(
+    user.id,
+    "regenerations",
+    policy.role,
+    regenLimit
+  );
+  if (!quota.allowed) {
+    return apiError(429, "QUOTA_EXCEEDED", "Daily regeneration limit reached.");
   }
 
   const rate = await chatRateLimiter.check(user.id);
@@ -57,6 +88,7 @@ export async function POST(request: Request) {
     .maybeSingle();
 
   if (!conversation || conversation.user_id !== user.id) {
+    await releaseQuota(user.id, "regenerations");
     return apiError(404, "NOT_FOUND", "Conversation not found.");
   }
 

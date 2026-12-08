@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getStaffContext } from "@/lib/admin/auth";
+import { getServiceMode } from "@/lib/usage/budget";
 
 export const dynamic = "force-dynamic";
 
@@ -15,9 +16,18 @@ export default async function AdminLayout({
   }
 
   const isAdmin = staff.role === "admin";
+  const serviceMode = await getServiceMode();
 
   return (
     <div className="min-h-screen bg-background text-foreground">
+      {serviceMode !== "normal" && (
+        <div
+          role="alert"
+          className="border-b border-warning/40 bg-warning/15 px-4 py-2 text-center text-xs font-medium text-warning"
+        >
+          Alert: Service mode is currently <strong>{serviceMode}</strong>.
+        </div>
+      )}
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-4">
@@ -68,6 +78,12 @@ export default async function AdminLayout({
                     className="text-muted-foreground hover:text-foreground"
                   >
                     Safety
+                  </Link>
+                  <Link
+                    href="/admin/usage"
+                    className="text-muted-foreground hover:text-foreground"
+                  >
+                    Usage
                   </Link>
                   <Link
                     href="/admin/audit"

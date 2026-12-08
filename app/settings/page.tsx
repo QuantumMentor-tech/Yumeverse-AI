@@ -4,6 +4,9 @@ import { AppShell } from "@/components/features/app-shell";
 import { AdultModeToggle } from "@/components/features/adult-mode-toggle";
 import { DeleteAllMemoriesButton } from "@/components/features/delete-all-memories-button";
 import { PrivacyRightsCard } from "@/components/features/privacy-rights-card";
+import { UsageSettingsCard } from "@/components/features/usage-meter";
+import { getContentPolicy } from "@/lib/safety/policy";
+import { getUserUsageSummary } from "@/lib/usage/quota";
 import {
   Card,
   CardContent,
@@ -22,11 +25,16 @@ export default async function SettingsPage() {
     redirect("/login?returnTo=/settings");
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("adult_mode")
-    .eq("id", user.id)
-    .maybeSingle();
+  const [{ data: profile }, policy] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("adult_mode")
+      .eq("id", user.id)
+      .maybeSingle(),
+    getContentPolicy(user.id),
+  ]);
+  const usageSummary = await getUserUsageSummary(user.id, policy.role);
+  const donationUrl = process.env.DONATION_URL || "";
 
   return (
     <AppShell>
@@ -55,6 +63,21 @@ export default async function SettingsPage() {
           </CardHeader>
           <CardContent>
             <DeleteAllMemoriesButton />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-2xl">Usage</CardTitle>
+            <CardDescription>
+              Your daily free-tier limits reset at 00:00 UTC.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <UsageSettingsCard
+              initialUsage={usageSummary}
+              donationUrl={donationUrl}
+            />
           </CardContent>
         </Card>
 

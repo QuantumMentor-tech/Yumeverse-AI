@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { getContentPolicy } from "@/lib/safety/policy";
+import { getCachedBrowse, setCachedBrowse } from "@/lib/characters/cache";
 import {
   fetchCharacters,
   type CharacterPageResult,
@@ -37,20 +38,34 @@ export default async function HomePage({
       const policy = await getContentPolicy(user?.id ?? null);
       adultMode = policy.canViewMature;
 
-      initialBrowseData = await fetchCharacters(supabase, {
+      const browseParams = {
         search: initialSearch,
-        sort: "popular",
+        sort: "popular" as const,
         limit: 8,
         adultMode,
-      });
+      };
+      const cachedBrowse = await getCachedBrowse(browseParams);
+      if (cachedBrowse) {
+        initialBrowseData = cachedBrowse;
+      } else {
+        initialBrowseData = await fetchCharacters(supabase, browseParams);
+        await setCachedBrowse(browseParams, initialBrowseData);
+      }
 
       if (!user) {
-        const featuredRes = await fetchCharacters(supabase, {
-          sort: "popular",
+        const featParams = {
+          sort: "popular" as const,
           limit: 6,
           adultMode: false,
-        });
-        featuredCharacters = featuredRes.items;
+        };
+        const cachedFeatured = await getCachedBrowse(featParams);
+        if (cachedFeatured) {
+          featuredCharacters = cachedFeatured.items;
+        } else {
+          const featuredRes = await fetchCharacters(supabase, featParams);
+          featuredCharacters = featuredRes.items;
+          await setCachedBrowse(featParams, featuredRes);
+        }
       }
     } catch {
       // Handled gracefully by empty/error states in client grid
