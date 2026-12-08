@@ -21,6 +21,10 @@ function createMockQuery() {
       calls.push({ method: "eq", args: [column, value] });
       return builder;
     },
+    is(column, value) {
+      calls.push({ method: "is", args: [column, value] });
+      return builder;
+    },
     overlaps(column, value) {
       calls.push({ method: "overlaps", args: [column, value] });
       return builder;
@@ -51,13 +55,18 @@ describe("buildCharacterFilterQuery", () => {
     buildCharacterFilterQuery(builder, { limit: 8 });
 
     expect(calls[0]).toEqual({ method: "eq", args: ["visibility", "public"] });
+    expect(calls).toContainEqual({ method: "is", args: ["deleted_at", null] });
+    expect(calls).toContainEqual({
+      method: "eq",
+      args: ["content_rating", "general"],
+    });
     expect(calls[calls.length - 1]).toEqual({ method: "limit", args: [9] });
   });
 
   it("applies multi-select genre overlaps and full-text search", () => {
     const { builder, calls } = createMockQuery();
     buildCharacterFilterQuery(builder, {
-      genres: ["Sci-Fi", "Mystery"],
+      genres: ["sci-fi", "mystery"],
       search: "  neon   courier ",
       sort: "popular",
       limit: 8,
@@ -65,7 +74,7 @@ describe("buildCharacterFilterQuery", () => {
 
     expect(calls).toContainEqual({
       method: "overlaps",
-      args: ["genres", ["Sci-Fi", "Mystery"]],
+      args: ["genres", ["sci-fi", "mystery"]],
     });
     expect(calls).toContainEqual({
       method: "textSearch",

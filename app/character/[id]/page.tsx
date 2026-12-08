@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, MessageSquare } from "lucide-react";
+import { ArrowLeft, Edit2, MessageSquare } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import type { CharacterDetail } from "@/lib/characters/queries";
+import { getGenreLabel } from "@/lib/characters/schemas";
 import { AppShell } from "@/components/features/app-shell";
 import { CharacterAvatar } from "@/components/features/character-avatar";
+import { ReportDialog } from "@/components/features/report-dialog";
 import { StartChatButton } from "@/components/features/start-chat-button";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const dynamic = "force-dynamic";
@@ -17,19 +20,32 @@ export default async function CharacterDetailPage({
   params: { id: string };
 }) {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("characters")
-    .select(
-      "id, creator_id, name, tagline, avatar_url, personality, backstory, speaking_style, greeting, scenario, age, genres, visibility, chat_count, created_at"
-    )
-    .eq("id", params.id)
-    .maybeSingle();
+  const [
+    {
+      data: { user },
+    },
+    { data, error },
+  ] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase
+      .from("characters")
+      .select(
+        "id, creator_id, is_official, deleted_at, name, tagline, avatar_url, personality, backstory, speaking_style, greeting, alternate_greetings, example_dialogues, scenario, age, genres, visibility, content_rating, chat_count, created_at"
+      )
+      .eq("id", params.id)
+      .is("deleted_at", null)
+      .maybeSingle(),
+  ]);
 
   if (error || !data) {
     notFound();
   }
 
   const character = data as CharacterDetail;
+  const isOwner =
+    Boolean(user) &&
+    character.creator_id === user?.id &&
+    !character.is_official;
 
   return (
     <AppShell>
@@ -56,6 +72,18 @@ export default async function CharacterDetailPage({
               className="w-full"
               label="Chat"
             />
+
+            <div className="flex items-center justify-between gap-2">
+              {isOwner && (
+                <Button asChild variant="secondary" size="sm" className="flex-1">
+                  <Link href={`/character/${character.id}/edit`}>
+                    <Edit2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    Edit
+                  </Link>
+                </Button>
+              )}
+              <ReportDialog targetId={character.id} />
+            </div>
           </div>
 
           <div className="space-y-6">
@@ -65,6 +93,15 @@ export default async function CharacterDetailPage({
                   {character.name}
                 </h1>
                 <Badge variant="primary">Age {character.age}</Badge>
+                <Badge
+                  variant={
+                    character.content_rating === "mature" ? "accent" : "outline"
+                  }
+                >
+                  {character.content_rating === "mature"
+                    ? "Mature (18+)"
+                    : "General"}
+                </Badge>
                 <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
                   <MessageSquare className="h-4 w-4" aria-hidden="true" />
                   {character.chat_count.toLocaleString()} chats
@@ -81,7 +118,7 @@ export default async function CharacterDetailPage({
                 <div className="flex flex-wrap gap-2">
                   {character.genres.map((genre) => (
                     <Badge key={genre} variant="default">
-                      {genre}
+                      {getGenreLabel(genre)}
                     </Badge>
                   ))}
                 </div>
@@ -153,6 +190,36 @@ export default async function CharacterDetailPage({
                   </CardContent>
                 </Card>
               )}
+
+              {character.example_dialogues &&
+                character.example_dialogues.length > 0 && (
+                  <Card className="sm:col-span-2">
+                    <CardHeader>
+                      <CardTitle className="text-base">How they talk</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      {character.example_dialogues.map((pair, idx) => (
+                        <div
+                          key={idx}
+                          className="space-y-1.5 rounded-md border border-border bg-surface-2/50 p-3 text-sm"
+                        >
+                          <p className="text-muted-foreground">
+                            <span className="font-semibold text-foreground">
+                              User:
+                            </span>{" "}
+                            {pair.user}
+                          </p>
+                          <p className="text-foreground/90">
+                            <span className="font-semibold text-primary">
+                              {character.name}:
+                            </span>{" "}
+                            {pair.character}
+                          </p>
+                        </div>
+                      ))}
+                    </CardContent>
+                  </Card>
+                )}
             </div>
           </div>
         </div>

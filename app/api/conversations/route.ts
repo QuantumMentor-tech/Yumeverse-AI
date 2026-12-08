@@ -83,8 +83,9 @@ export async function POST(request: Request) {
 
   const { data: character, error: charError } = await supabase
     .from("characters")
-    .select("id, name, greeting")
+    .select("id, name, greeting, alternate_greetings")
     .eq("id", parsed.data.characterId)
+    .is("deleted_at", null)
     .maybeSingle();
 
   if (charError || !character) {
@@ -105,8 +106,22 @@ export async function POST(request: Request) {
     return apiError(500, "DB_ERROR", "Failed to create conversation.");
   }
 
-  if (character.greeting && character.greeting.trim().length > 0) {
-    const greetingText = character.greeting.trim();
+  const greetingIndex =
+    body &&
+    typeof body === "object" &&
+    "greetingIndex" in body &&
+    typeof (body as { greetingIndex?: unknown }).greetingIndex === "number"
+      ? (body as { greetingIndex: number }).greetingIndex
+      : 0;
+
+  const alternates = (character.alternate_greetings ?? []) as string[];
+  const chosenGreeting =
+    greetingIndex > 0 && alternates[greetingIndex - 1]
+      ? alternates[greetingIndex - 1]
+      : character.greeting;
+
+  if (chosenGreeting && chosenGreeting.trim().length > 0) {
+    const greetingText = chosenGreeting.trim();
     await supabase.from("messages").insert({
       conversation_id: conversation.id,
       role: "assistant",

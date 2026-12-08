@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Search, X } from "lucide-react";
 import { CHARACTER_GENRES, type CharacterSort } from "@/lib/characters/queries";
+import { getGenreLabel } from "@/lib/characters/schemas";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -88,7 +89,7 @@ export function CharacterFilters({
                   : "border-border bg-surface text-muted-foreground hover:border-primary/50 hover:text-foreground"
               )}
             >
-              {genre}
+              {getGenreLabel(genre)}
             </button>
           );
         })}

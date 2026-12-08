@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { CharacterAvatar } from "@/components/features/character-avatar";
 import { StartChatButton } from "@/components/features/start-chat-button";
+import { getGenreLabel } from "@/lib/characters/schemas";
 import type { CharacterSummary } from "@/lib/characters/queries";
 
 export function CharacterCard({ character }: { character: CharacterSummary }) {
@@ -39,9 +40,14 @@ export function CharacterCard({ character }: { character: CharacterSummary }) {
 
           {visibleGenres.length > 0 && (
             <div className="mt-auto flex flex-wrap gap-1.5 pt-1">
+              {character.content_rating === "mature" && (
+                <Badge variant="accent" className="text-[11px]">
+                  18+
+                </Badge>
+              )}
               {visibleGenres.map((genre) => (
                 <Badge key={genre} variant="default" className="text-[11px]">
-                  {genre}
+                  {getGenreLabel(genre)}
                 </Badge>
               ))}
               {extraCount > 0 && (

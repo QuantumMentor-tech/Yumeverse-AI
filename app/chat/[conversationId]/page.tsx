@@ -5,6 +5,8 @@ import { Header } from "@/components/features/header";
 import { getNavUser } from "@/components/features/app-shell";
 import type { ConversationListItem } from "@/components/features/chat-sidebar";
 import type { ChatMessageItem } from "@/components/features/chat-message";
+import type { ConversationEventItem } from "@/components/features/scene-switcher";
+import { SCENE_PRESETS } from "@/lib/llm/scenePresets";
 import { ChatWorkspace } from "@/components/features/chat-workspace";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +27,7 @@ export default async function ChatConversationPage({
 
   const { data: conversation } = await supabase
     .from("conversations")
-    .select("id, user_id, character_id, title")
+    .select("id, user_id, character_id, title, scenario_override")
     .eq("id", params.conversationId)
     .maybeSingle();
 
@@ -33,34 +35,69 @@ export default async function ChatConversationPage({
     notFound();
   }
 
-  const [navUser, { data: character }, { data: convRows }, { data: rawMessages }] =
-    await Promise.all([
-      getNavUser(),
-      supabase
-        .from("characters")
-        .select(
-          "id, creator_id, name, tagline, avatar_url, personality, backstory, speaking_style, greeting, scenario, age, genres, visibility, chat_count, created_at"
-        )
-        .eq("id", conversation.character_id)
-        .single(),
-      supabase
-        .from("conversations")
-        .select(
-          "id, character_id, title, updated_at, characters(id, name, avatar_url)"
-        )
-        .eq("user_id", user.id)
-        .order("updated_at", { ascending: false })
-        .limit(30),
-      supabase
-        .from("messages")
-        .select("id, role, content, turn_id, is_selected, created_at")
-        .eq("conversation_id", conversation.id)
-        .order("created_at", { ascending: true }),
-    ]);
+  const [
+    navUser,
+    { data: character },
+    { data: convRows },
+    { data: rawMessages },
+    { data: rawEvents },
+  ] = await Promise.all([
+    getNavUser(),
+    supabase
+      .from("characters")
+      .select(
+        "id, creator_id, name, tagline, avatar_url, personality, backstory, speaking_style, greeting, scenario, age, genres, visibility, content_rating, deleted_at, chat_count, created_at"
+      )
+      .eq("id", conversation.character_id)
+      .maybeSingle(),
+    supabase
+      .from("conversations")
+      .select(
+        "id, character_id, title, updated_at, characters(id, name, avatar_url)"
+      )
+      .eq("user_id", user.id)
+      .order("updated_at", { ascending: false })
+      .limit(30),
+    supabase
+      .from("messages")
+      .select("id, role, content, turn_id, is_selected, created_at")
+      .eq("conversation_id", conversation.id)
+      .order("created_at", { ascending: true }),
+    supabase
+      .from("conversation_events")
+      .select("id, event_type, label, created_at")
+      .eq("conversation_id", conversation.id)
+      .order("created_at", { ascending: true }),
+  ]);
 
-  if (!character) {
-    notFound();
-  }
+  const characterDeleted = !character || Boolean(character.deleted_at);
+  const resolvedCharacter: CharacterDetail = character
+    ? (character as CharacterDetail)
+    : {
+        id: conversation.character_id,
+        creator_id: null,
+        name: "Character removed",
+        tagline: null,
+        avatar_url: null,
+        personality: null,
+        backstory: null,
+        speaking_style: null,
+        greeting: null,
+        scenario: null,
+        age: 18,
+        genres: [],
+        visibility: "private",
+        content_rating: "general",
+        chat_count: 0,
+        created_at: new Date().toISOString(),
+      };
+
+  const matchedPreset = conversation.scenario_override
+    ? SCENE_PRESETS.find((p) => p.instruction === conversation.scenario_override)
+    : undefined;
+  const initialSceneLabel = conversation.scenario_override
+    ? (matchedPreset?.label ?? "Custom scene")
+    : null;
 
   const variantsByTurn = new Map<
     string,
@@ -103,7 +140,10 @@ export default async function ChatConversationPage({
       <main id="main-content" className="flex-1">
         <ChatWorkspace
           conversationId={conversation.id}
-          character={character as CharacterDetail}
+          character={resolvedCharacter}
+          characterDeleted={characterDeleted}
+          initialSceneLabel={initialSceneLabel}
+          initialEvents={(rawEvents ?? []) as ConversationEventItem[]}
           initialConversations={
             (convRows ?? []) as unknown as ConversationListItem[]
           }

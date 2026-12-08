@@ -63,7 +63,7 @@ export async function POST(request: Request) {
       supabase
         .from("characters")
         .select(
-          "name, age, personality, backstory, speaking_style, scenario, genres"
+          "name, age, personality, backstory, speaking_style, scenario, genres, example_dialogues"
         )
         .eq("id", conversation.character_id)
         .single(),

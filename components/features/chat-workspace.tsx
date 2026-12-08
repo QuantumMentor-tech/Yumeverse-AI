@@ -22,6 +22,10 @@ import {
   type ConversationListItem,
 } from "@/components/features/chat-sidebar";
 import { ConfirmDialog } from "@/components/features/confirm-dialog";
+import {
+  SceneSwitcher,
+  type ConversationEventItem,
+} from "@/components/features/scene-switcher";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -29,6 +33,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 interface ChatWorkspaceProps {
   conversationId: string;
   character: CharacterDetail;
+  characterDeleted?: boolean;
+  initialSceneLabel?: string | null;
+  initialEvents?: ConversationEventItem[];
   initialConversations: ConversationListItem[];
   initialMessages: ChatMessageItem[];
 }
@@ -36,6 +43,9 @@ interface ChatWorkspaceProps {
 export function ChatWorkspace({
   conversationId,
   character,
+  characterDeleted = false,
+  initialSceneLabel = null,
+  initialEvents = [],
   initialConversations,
   initialMessages,
 }: ChatWorkspaceProps) {
@@ -44,6 +54,11 @@ export function ChatWorkspace({
     React.useState<ConversationListItem[]>(initialConversations);
   const [messages, setMessages] =
     React.useState<ChatMessageItem[]>(initialMessages);
+  const [events, setEvents] =
+    React.useState<ConversationEventItem[]>(initialEvents);
+  const [activeSceneLabel, setActiveSceneLabel] = React.useState<string | null>(
+    initialSceneLabel
+  );
   const [composerValue, setComposerValue] = React.useState("");
   const [isLoadingMessages, setIsLoadingMessages] = React.useState(false);
 
@@ -536,12 +551,38 @@ export function ChatWorkspace({
             </div>
           </div>
 
-          <Button asChild variant="secondary" size="sm" className="shrink-0">
-            <Link href={`/character/${character.id}`}>Character</Link>
-          </Button>
+          <div className="flex items-center gap-2 shrink-0">
+            <SceneSwitcher
+              conversationId={conversationId}
+              activeSceneLabel={activeSceneLabel}
+              disabled={characterDeleted || isStreaming}
+              onSceneChanged={(nextLabel, newEvent) => {
+                setActiveSceneLabel(nextLabel);
+                if (newEvent) {
+                  setEvents((prev) => [...prev, newEvent]);
+                }
+              }}
+            />
+            {characterDeleted ? (
+              <Badge variant="outline">Character removed</Badge>
+            ) : (
+              <Button asChild variant="secondary" size="sm">
+                <Link href={`/character/${character.id}`}>Character</Link>
+              </Button>
+            )}
+          </div>
         </div>
 
         {/* Status Banners */}
+        {characterDeleted && (
+          <div
+            role="status"
+            className="border-b border-border bg-surface-2 px-4 py-2 text-center text-xs text-muted-foreground"
+          >
+            Character removed. This conversation is read-only.
+          </div>
+        )}
+
         {isOffline && (
           <div
             role="status"
@@ -579,26 +620,62 @@ export function ChatWorkspace({
                 <Skeleton className="h-20 w-3/4" />
               </div>
             ) : (
-              messages.map((msg) => (
-                <ChatMessage
-                  key={msg.id}
-                  message={msg}
-                  characterName={character.name}
-                  characterAvatarUrl={character.avatar_url}
-                  isLastAssistant={msg.id === lastAssistantId}
-                  isStreaming={isStreaming}
-                  onRetryFailed={(failedMsg) =>
-                    void sendChatMessage(failedMsg.content, failedMsg.id)
-                  }
-                  onEditSave={handleEditSave}
-                  onDeleteRequest={(target) => setPendingDelete(target)}
-                  onRegenerate={(turnId) => void handleRegenerate(turnId)}
-                  onContinue={() => void handleContinue()}
-                  onSelectVariant={(variantId) =>
-                    void handleSelectVariant(variantId)
-                  }
-                />
-              ))
+              [
+                ...messages.map((m) => ({
+                  kind: "message" as const,
+                  created_at: m.created_at,
+                  data: m,
+                })),
+                ...events.map((ev) => ({
+                  kind: "event" as const,
+                  created_at: ev.created_at,
+                  data: ev,
+                })),
+              ]
+                .sort((a, b) => a.created_at.localeCompare(b.created_at))
+                .map((entry) =>
+                  entry.kind === "event" ? (
+                    <div
+                      key={`ev-${entry.data.id}`}
+                      className="my-2 text-center text-xs text-muted-foreground"
+                    >
+                      <span className="rounded-chip border border-border bg-surface px-3 py-1">
+                        {entry.data.label}
+                      </span>
+                    </div>
+                  ) : (
+                    <ChatMessage
+                      key={entry.data.id}
+                      message={entry.data}
+                      characterName={character.name}
+                      characterAvatarUrl={character.avatar_url}
+                      isLastAssistant={entry.data.id === lastAssistantId}
+                      isStreaming={isStreaming || characterDeleted}
+                      onRetryFailed={(failedMsg) =>
+                        void sendChatMessage(failedMsg.content, failedMsg.id)
+                      }
+                      onEditSave={characterDeleted ? undefined : handleEditSave}
+                      onDeleteRequest={
+                        characterDeleted
+                          ? undefined
+                          : (target) => setPendingDelete(target)
+                      }
+                      onRegenerate={
+                        characterDeleted
+                          ? undefined
+                          : (turnId) => void handleRegenerate(turnId)
+                      }
+                      onContinue={
+                        characterDeleted ? undefined : () => void handleContinue()
+                      }
+                      onSelectVariant={
+                        characterDeleted
+                          ? undefined
+                          : (variantId) => void handleSelectVariant(variantId)
+                      }
+                    />
+                  )
+                )
             )}
 
             {waitingForFirstToken && (
@@ -662,7 +739,7 @@ export function ChatWorkspace({
           onSend={handleComposerSend}
           onStop={handleStop}
           isStreaming={isStreaming}
-          disabled={isOffline || retryCountdown > 0}
+          disabled={characterDeleted || isOffline || retryCountdown > 0}
         />
       </div>
 

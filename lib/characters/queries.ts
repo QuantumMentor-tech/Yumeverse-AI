@@ -1,20 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  ALLOWED_GENRE_SLUGS,
+  type ExampleDialogue,
+} from "@/lib/characters/schemas";
 
-export const CHARACTER_GENRES = [
-  "Fantasy",
-  "Sci-Fi",
-  "Cyberpunk",
-  "Romance",
-  "Mystery",
-  "Thriller",
-  "Dark Fantasy",
-  "Action",
-  "Adventure",
-  "Drama",
-  "Comedy",
-  "Slice of Life",
-  "Historical",
-] as const;
+export const CHARACTER_GENRES = ALLOWED_GENRE_SLUGS;
 
 export type CharacterSort = "popular" | "new";
 
@@ -24,16 +14,20 @@ export interface CharacterSummary {
   tagline: string | null;
   avatar_url: string | null;
   genres: string[];
+  content_rating?: "general" | "mature";
   chat_count: number;
   created_at: string;
 }
 
 export interface CharacterDetail extends CharacterSummary {
   creator_id: string | null;
+  is_official?: boolean;
   personality: string | null;
   backstory: string | null;
   speaking_style: string | null;
   greeting: string | null;
+  alternate_greetings?: string[];
+  example_dialogues?: ExampleDialogue[];
   scenario: string | null;
   age: number;
   visibility: "public" | "private";
@@ -45,6 +39,7 @@ export interface CharacterQueryParams {
   sort?: CharacterSort;
   cursor?: string | null;
   limit?: number;
+  adultMode?: boolean;
 }
 
 export interface CharacterPageResult {
@@ -55,6 +50,7 @@ export interface CharacterPageResult {
 
 export interface FilterableQuery<T = unknown> {
   eq(column: string, value: unknown): T;
+  is(column: string, value: unknown): T;
   overlaps(column: string, value: readonly string[]): T;
   textSearch(
     column: string,
@@ -106,9 +102,14 @@ export function buildCharacterFilterQuery<T extends FilterableQuery<T>>(
     sort = "popular",
     cursor = null,
     limit = 8,
+    adultMode = false,
   } = params;
 
-  let query = baseQuery.eq("visibility", "public");
+  let query = baseQuery.eq("visibility", "public").is("deleted_at", null);
+
+  if (!adultMode) {
+    query = query.eq("content_rating", "general");
+  }
 
   const validGenres = genres.filter((g) => g.trim().length > 0);
   if (validGenres.length > 0) {
@@ -160,7 +161,9 @@ export async function fetchCharacters(
 
   const baseQuery = supabase
     .from("characters")
-    .select("id, name, tagline, avatar_url, genres, chat_count, created_at");
+    .select(
+      "id, name, tagline, avatar_url, genres, content_rating, chat_count, created_at"
+    );
 
   const query = buildCharacterFilterQuery(
     baseQuery as unknown as FilterableQuery<typeof baseQuery>,

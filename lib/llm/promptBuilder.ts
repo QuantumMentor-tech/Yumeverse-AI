@@ -14,6 +14,7 @@ export interface PromptCharacter {
   speaking_style: string | null;
   scenario: string | null;
   genres: string[];
+  example_dialogues?: Array<{ user: string; character: string }>;
 }
 
 export interface PromptUserProfile {
@@ -76,13 +77,16 @@ function buildCoreRulesBlock(
 
 function buildCharacterCardBlock(
   character: PromptCharacter,
-  backstoryOverride?: string
+  options?: {
+    backstoryOverride?: string;
+    exampleCount?: number;
+  }
 ): string {
   const name = sanitizeTemplateValue(character.name);
   const personality = sanitizeTemplateValue(character.personality);
   const backstory =
-    backstoryOverride !== undefined
-      ? backstoryOverride
+    options?.backstoryOverride !== undefined
+      ? options.backstoryOverride
       : sanitizeTemplateValue(character.backstory);
   const speakingStyle = sanitizeTemplateValue(character.speaking_style);
   const scenario = sanitizeTemplateValue(character.scenario);
@@ -91,6 +95,21 @@ function buildCharacterCardBlock(
     .filter(Boolean)
     .join(", ");
 
+  const rawExamples = (character.example_dialogues ?? []).slice(0, 5);
+  const maxExamples =
+    options?.exampleCount !== undefined
+      ? Math.min(options.exampleCount, rawExamples.length)
+      : rawExamples.length;
+
+  const exampleLines = rawExamples
+    .slice(0, maxExamples)
+    .map((pair) => {
+      const u = sanitizeTemplateValue(pair.user);
+      const c = sanitizeTemplateValue(pair.character);
+      return `User: ${u}\n${name}: ${c}`;
+    })
+    .join("\n");
+
   const parts = [
     `Character: ${name} (Age ${character.age})`,
     genres ? `Genres: ${genres}` : "",
@@ -98,6 +117,7 @@ function buildCharacterCardBlock(
     backstory ? `Backstory: ${backstory}` : "",
     speakingStyle ? `Speaking style: ${speakingStyle}` : "",
     scenario ? `Default scenario: ${scenario}` : "",
+    exampleLines ? `Example exchanges:\n${exampleLines}` : "",
   ].filter(Boolean);
 
   return parts.join("\n");
@@ -162,8 +182,24 @@ export function buildPrompt(input: BuildPromptInput): {
     0
   );
 
-  // If blocks A-E exceed 60% of the budget, truncate backstory first
+  // If blocks A-E exceed 60% of the budget, drop example dialogues from the end first,
+  // then truncate backstory if still over budget.
   const maxSystemTokens = Math.floor(budget * 0.6);
+  let exampleCount = Math.min(5, (input.character.example_dialogues ?? []).length);
+
+  while (fixedTokens > maxSystemTokens && exampleCount > 0) {
+    exampleCount -= 1;
+    blockB = {
+      role: "system",
+      content: buildCharacterCardBlock(input.character, { exampleCount }),
+    };
+    fixedBlocks[1] = blockB;
+    fixedTokens = fixedBlocks.reduce(
+      (sum, m) => sum + estimateTokens(m.content),
+      0
+    );
+  }
+
   if (fixedTokens > maxSystemTokens && input.character.backstory) {
     const excessTokens = fixedTokens - maxSystemTokens;
     const rawBackstory = sanitizeTemplateValue(input.character.backstory);
@@ -176,7 +212,10 @@ export function buildPrompt(input: BuildPromptInput): {
 
     blockB = {
       role: "system",
-      content: buildCharacterCardBlock(input.character, trimmedBackstory),
+      content: buildCharacterCardBlock(input.character, {
+        backstoryOverride: trimmedBackstory,
+        exampleCount,
+      }),
     };
     fixedBlocks[1] = blockB;
     fixedTokens = fixedBlocks.reduce(

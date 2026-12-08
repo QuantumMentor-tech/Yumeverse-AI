@@ -25,22 +25,35 @@ export default async function HomePage({
   };
   let featuredCharacters: CharacterSummary[] = [];
 
+  let adultMode = false;
+
   if (
     process.env.NEXT_PUBLIC_SUPABASE_URL &&
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   ) {
     try {
       const supabase = await createClient();
+      if (user) {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("adult_mode")
+          .eq("id", user.id)
+          .maybeSingle();
+        adultMode = Boolean(profile?.adult_mode);
+      }
+
       initialBrowseData = await fetchCharacters(supabase, {
         search: initialSearch,
         sort: "popular",
         limit: 8,
+        adultMode,
       });
 
       if (!user) {
         const featuredRes = await fetchCharacters(supabase, {
           sort: "popular",
           limit: 6,
+          adultMode: false,
         });
         featuredCharacters = featuredRes.items;
       }
@@ -56,6 +69,7 @@ export default async function HomePage({
           displayName={user.displayName}
           initialData={initialBrowseData}
           initialSearch={initialSearch}
+          adultMode={adultMode}
         />
       ) : (
         <LandingPage

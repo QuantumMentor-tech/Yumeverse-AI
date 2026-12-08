@@ -113,4 +113,34 @@ describe("buildPrompt", () => {
     expect(contents).not.toContain(longOld);
     expect(contents).toContain(recent);
   });
+
+  it("includes example_dialogues in block B and drops from the end when budget is tight", () => {
+    const examples = Array.from({ length: 5 }).map((_, i) => ({
+      user: `Question ${i + 1}: ${"word ".repeat(35)}`,
+      character: `Answer ${i + 1}: ${"reply ".repeat(35)}`,
+    }));
+
+    const full = buildPrompt({
+      character: { ...baseCharacter, example_dialogues: examples },
+      userProfile: { display_name: "Alex" },
+      conversation: { summary: "", scenario_override: null },
+      recentMessages: [],
+      adultMode: false,
+      maxContextTokens: 8192,
+      maxOutputTokens: 600,
+    });
+    expect(full.messages[1]?.content).toContain("Example exchanges:");
+    expect(full.messages[1]?.content).toContain("Question 5:");
+
+    const tight = buildPrompt({
+      character: { ...baseCharacter, example_dialogues: examples },
+      userProfile: { display_name: "Alex" },
+      conversation: { summary: "", scenario_override: null },
+      recentMessages: [],
+      adultMode: false,
+      maxContextTokens: 1200,
+      maxOutputTokens: 300,
+    });
+    expect(tight.messages[1]?.content).not.toContain("Question 5:");
+  });
 });

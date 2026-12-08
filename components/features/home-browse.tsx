@@ -5,12 +5,14 @@ interface HomeBrowseProps {
   displayName: string;
   initialData: CharacterPageResult;
   initialSearch?: string;
+  adultMode?: boolean;
 }
 
 export function HomeBrowse({
   displayName,
   initialData,
   initialSearch,
+  adultMode = false,
 }: HomeBrowseProps) {
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-8">
@@ -26,6 +28,7 @@ export function HomeBrowse({
       <CharacterGrid
         initialData={initialData}
         initialSearch={initialSearch}
+        adultMode={adultMode}
       />
     </div>
   );

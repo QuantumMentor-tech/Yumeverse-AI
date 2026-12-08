@@ -18,6 +18,7 @@ interface CharacterGridProps {
   initialData: CharacterPageResult;
   initialSearch?: string;
   pageSize?: number;
+  adultMode?: boolean;
 }
 
 function CharacterGridSkeleton() {
@@ -47,6 +48,7 @@ export function CharacterGrid({
   initialData,
   initialSearch = "",
   pageSize = 8,
+  adultMode = false,
 }: CharacterGridProps) {
   const [items, setItems] = React.useState<CharacterSummary[]>(
     initialData.items
@@ -85,6 +87,7 @@ export function CharacterGrid({
         sort,
         cursor: null,
         limit: pageSize,
+        adultMode,
       });
       setItems(res.items);
       setNextCursor(res.nextCursor);
@@ -94,7 +97,7 @@ export function CharacterGrid({
     } finally {
       setIsLoading(false);
     }
-  }, [selectedGenres, debouncedSearch, sort, pageSize]);
+  }, [selectedGenres, debouncedSearch, sort, pageSize, adultMode]);
 
   React.useEffect(() => {
     if (isFirstRender.current) {
@@ -116,6 +119,7 @@ export function CharacterGrid({
         sort,
         cursor: nextCursor,
         limit: pageSize,
+        adultMode,
       });
       setItems((prev) => [...prev, ...res.items]);
       setNextCursor(res.nextCursor);
