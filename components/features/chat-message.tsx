@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import {
+  Brain,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -34,6 +35,7 @@ export interface ChatMessageItem {
   variantCount?: number;
   variantIndex?: number;
   variants?: MessageVariant[];
+  metadata?: { memoryIds?: string[] } | null;
   failed?: boolean;
   safetyCategory?: string;
   safetyResources?: CrisisResource[];
@@ -84,6 +86,10 @@ export function ChatMessage({
   const [draft, setDraft] = React.useState(message.content);
   const [copied, setCopied] = React.useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
+  const [memoryPopoverOpen, setMemoryPopoverOpen] = React.useState(false);
+  const [usedMemories, setUsedMemories] = React.useState<
+    Array<{ id: string; content: string }>
+  >([]);
   const longPressTimer = React.useRef<ReturnType<typeof setTimeout> | null>(
     null
   );
@@ -245,6 +251,67 @@ export function ChatMessage({
 
         {!isEditing && !message.failed && (
           <div className="flex flex-wrap items-center gap-1">
+            {!isUser &&
+              message.metadata?.memoryIds &&
+              message.metadata.memoryIds.length > 0 && (
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const next = !memoryPopoverOpen;
+                      setMemoryPopoverOpen(next);
+                      if (next && usedMemories.length === 0) {
+                        const convCharId =
+                          document
+                            .querySelector("[data-character-id]")
+                            ?.getAttribute("data-character-id") ?? "";
+                        if (convCharId) {
+                          const res = await fetch(
+                            `/api/memories?characterId=${encodeURIComponent(convCharId)}`
+                          );
+                          if (res.ok) {
+                            const data = (await res.json()) as {
+                              items: Array<{ id: string; content: string }>;
+                            };
+                            const idSet = new Set(
+                              message.metadata?.memoryIds ?? []
+                            );
+                            setUsedMemories(
+                              data.items.filter((m) => idSet.has(m.id))
+                            );
+                          }
+                        }
+                      }
+                    }}
+                    aria-label="Memories used for this reply"
+                    title="Memories used for this reply"
+                    className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-[11px] text-primary hover:bg-surface-2"
+                  >
+                    <Brain className="h-3 w-3" aria-hidden="true" />
+                    <span>{message.metadata.memoryIds.length}</span>
+                  </button>
+                  {memoryPopoverOpen && (
+                    <div className="absolute left-0 top-7 z-30 w-64 rounded-card border border-border bg-surface p-2.5 text-xs shadow-lg space-y-1">
+                      <p className="font-semibold text-foreground">
+                        Memories used
+                      </p>
+                      {usedMemories.length > 0 ? (
+                        <ul className="space-y-1 text-muted-foreground">
+                          {usedMemories.map((m) => (
+                            <li key={m.id}>• {m.content}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-muted-foreground">
+                          {message.metadata.memoryIds.length} memory note(s)
+                          referenced.
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
             {!isUser && variantCount > 1 && onSelectVariant && (
               <div className="mr-1 inline-flex items-center gap-1 rounded-chip border border-border bg-surface px-1.5 py-0.5 text-xs text-muted-foreground">
                 <button

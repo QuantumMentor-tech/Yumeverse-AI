@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/features/app-shell";
 import { AdultModeToggle } from "@/components/features/adult-mode-toggle";
+import { DeleteAllMemoriesButton } from "@/components/features/delete-all-memories-button";
 import {
   Card,
   CardContent,
@@ -28,7 +29,7 @@ export default async function SettingsPage() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-2xl px-4 py-8">
+      <div className="mx-auto max-w-2xl space-y-6 px-4 py-8">
         <Card>
           <CardHeader>
             <CardTitle className="text-2xl">Mature content</CardTitle>
@@ -39,6 +40,20 @@ export default async function SettingsPage() {
           </CardHeader>
           <CardContent>
             <AdultModeToggle initialValue={Boolean(profile?.adult_mode)} />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-2xl">Memory</CardTitle>
+            <CardDescription>
+              Yumeverse stores short third-person notes about your story and
+              preferences so characters remember you across conversations.
+              Sensitive personal data is automatically filtered out.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <DeleteAllMemoriesButton />
           </CardContent>
         </Card>
       </div>

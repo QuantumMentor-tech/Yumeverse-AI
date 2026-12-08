@@ -7,8 +7,10 @@ import {
   AlertTriangle,
   ArrowDown,
   ArrowLeft,
+  Brain,
   WifiOff,
 } from "lucide-react";
+import { MemorySheet } from "@/components/features/memory-sheet";
 import type { CharacterDetail } from "@/lib/characters/queries";
 import type { CrisisResource } from "@/lib/safety/crisis-resources";
 import { CharacterAvatar } from "@/components/features/character-avatar";
@@ -75,6 +77,7 @@ export function ChatWorkspace({
   } | null>(null);
   const [pendingDelete, setPendingDelete] =
     React.useState<ChatMessageItem | null>(null);
+  const [memorySheetOpen, setMemorySheetOpen] = React.useState(false);
   const [isMutating, setIsMutating] = React.useState(false);
 
   const scrollContainerRef = React.useRef<HTMLDivElement | null>(null);
@@ -506,7 +509,10 @@ export function ChatWorkspace({
     .find((m) => m.role === "assistant")?.id;
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] w-full overflow-hidden bg-background">
+    <div
+      data-character-id={character.id}
+      className="flex h-[calc(100vh-4rem)] w-full overflow-hidden bg-background"
+    >
       {/* Desktop Left Sidebar */}
       <div className="hidden w-72 shrink-0 md:block">
         <ChatSidebar
@@ -552,6 +558,15 @@ export function ChatWorkspace({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => setMemorySheetOpen(true)}
+            >
+              <Brain className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Memory</span>
+            </Button>
             <SceneSwitcher
               conversationId={conversationId}
               activeSceneLabel={activeSceneLabel}
@@ -808,6 +823,13 @@ export function ChatWorkspace({
         isLoading={isMutating}
         onConfirm={() => void performDelete()}
         onCancel={() => setPendingDelete(null)}
+      />
+
+      <MemorySheet
+        open={memorySheetOpen}
+        characterId={character.id}
+        characterName={character.name}
+        onClose={() => setMemorySheetOpen(false)}
       />
     </div>
   );

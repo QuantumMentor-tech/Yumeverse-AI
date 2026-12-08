@@ -60,7 +60,7 @@ export default async function ChatConversationPage({
       .limit(30),
     supabase
       .from("messages")
-      .select("id, role, content, turn_id, is_selected, created_at")
+      .select("id, role, content, turn_id, is_selected, metadata, created_at")
       .eq("conversation_id", conversation.id)
       .order("created_at", { ascending: true }),
     supabase
@@ -131,6 +131,7 @@ export default async function ChatConversationPage({
         variantCount: Math.max(1, variants.length),
         variantIndex,
         variants,
+        metadata: (m.metadata ?? null) as { memoryIds?: string[] } | null,
       };
     });
 

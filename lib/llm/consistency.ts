@@ -114,7 +114,7 @@ export function trimSpeakingForUser(
 
   const linePrefixes = ["user", ...(escapedName ? [escapedName] : [])];
   const prefixRegex = new RegExp(
-    `(?:^|\\n)\\s*(?:\\*\\*?)(?:${linePrefixes.join("|")})(?:\\*\\*?)\\s*:`,
+    `(?:^|\\n)\\s*(?:\\*{1,2})?(?:${linePrefixes.join("|")})(?:\\*{1,2})?\\s*:`,
     "i"
   );
 
