@@ -1,5 +1,6 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { verifySameOrigin } from "@/lib/api/csrf";
 
 const PROTECTED_PREFIXES = [
   "/profile",
@@ -25,6 +26,20 @@ const PUBLIC_BYPASS_PREFIXES = [
 ];
 
 export async function updateSession(request: NextRequest) {
+  const { pathname, search } = request.nextUrl;
+
+  // CSRF origin check on state-changing API routes (webhooks use signature verification)
+  if (
+    pathname.startsWith("/api/") &&
+    !pathname.startsWith("/api/age-verification/webhook") &&
+    !verifySameOrigin(request)
+  ) {
+    return NextResponse.json(
+      { error: { code: "CSRF_REJECTED", message: "Invalid request origin." } },
+      { status: 403 }
+    );
+  }
+
   let supabaseResponse = NextResponse.next({ request });
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -56,8 +71,6 @@ export async function updateSession(request: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-
-  const { pathname, search } = request.nextUrl;
 
   const isAdminRoute = pathname.startsWith("/admin");
   const isProtected = PROTECTED_PREFIXES.some((prefix) =>

@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/features/app-shell";
 import { AdultModeToggle } from "@/components/features/adult-mode-toggle";
 import { DeleteAllMemoriesButton } from "@/components/features/delete-all-memories-button";
+import { PrivacyRightsCard } from "@/components/features/privacy-rights-card";
 import {
   Card,
   CardContent,
@@ -54,6 +55,18 @@ export default async function SettingsPage() {
           </CardHeader>
           <CardContent>
             <DeleteAllMemoriesButton />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-2xl">Privacy</CardTitle>
+            <CardDescription>
+              Export a copy of your data or permanently delete your account.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <PrivacyRightsCard />
           </CardContent>
         </Card>
       </div>

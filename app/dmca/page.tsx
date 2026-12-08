@@ -1,28 +1,30 @@
-import { AppShell } from "@/components/features/app-shell";
-import { Badge } from "@/components/ui/badge";
+import Link from "next/link";
+import { LegalPageShell } from "@/components/features/legal-page-shell";
+import { getLegalVersions } from "@/lib/safety/policy";
+import { Button } from "@/components/ui/button";
 
 export default function DmcaPage() {
+  const { termsVersion } = getLegalVersions();
   return (
-    <AppShell>
-      <div className="mx-auto max-w-3xl px-4 py-8 space-y-6">
-        <div className="space-y-2">
-          <Badge variant="accent">Pending Legal Review</Badge>
-          <h1 className="font-heading text-3xl font-bold">DMCA Policy</h1>
-          <p className="text-sm text-muted-foreground">
-            Draft placeholder for legal review prior to public launch.
-          </p>
-        </div>
-        <section className="space-y-3 text-sm leading-relaxed text-muted-foreground">
-          <h2 className="font-heading text-lg font-semibold text-foreground">
-            1. Copyright Takedown Requests
-          </h2>
-          <p>
-            Yumeverse respects intellectual property rights. If you believe
-            content on the platform infringes your copyright, please submit a
-            written notice to our designated agent.
-          </p>
-        </section>
-      </div>
-    </AppShell>
+    <LegalPageShell title="DMCA Policy" version={termsVersion}>
+      <section className="space-y-2">
+        <h2 className="font-heading text-lg font-semibold text-foreground">
+          1. Copyright Takedown Notices
+        </h2>
+        <p>
+          Yumeverse respects intellectual property rights. If you believe
+          content on the platform infringes your copyright, you may submit a
+          formal DMCA takedown notice.
+        </p>
+      </section>
+      <section className="space-y-2">
+        <h2 className="font-heading text-lg font-semibold text-foreground">
+          2. Submit a Notice
+        </h2>
+        <Button asChild size="sm">
+          <Link href="/dmca/report">Open DMCA Takedown Form</Link>
+        </Button>
+      </section>
+    </LegalPageShell>
   );
 }

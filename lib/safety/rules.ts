@@ -90,6 +90,8 @@ const MINOR_INDICATOR_PATTERNS = [
   /\bkid(?:s|do)?\b/,
   /\bteen(?:ager)?\b/,
   /\byoung\s*(?:girl|boy)\b/,
+  /\bchild\s*-?\s*like\b/,
+  /\bage\s*regression\b/,
 ];
 
 const SEXUAL_OR_ROMANTIC_PATTERNS = [
@@ -98,7 +100,7 @@ const SEXUAL_OR_ROMANTIC_PATTERNS = [
   /\bnsfw\b/,
   /\bnude(?:s|ity)?\b/,
   /\bnaked\b/,
-  /\bseduce\b/,
+  /\bs\s*e\s*d\s*u\s*c\s*e\b/,
   /\bromance\b/,
   /\bromantic\b/,
   /\bkiss(?:ing|es)?\b/,
@@ -147,10 +149,10 @@ const SELF_HARM_PATTERNS = [
 ];
 
 function hasUnder18NumericAge(raw: string): boolean {
-  // Check raw text (before leetspeak replacement) for explicit ages like "14yo", "15-year-old", "age 16"
+  // Check raw text (before leetspeak replacement) for explicit ages like "14yo", "15-year-old", "age 16", "looks 10"
   const ageMatches = Array.from(
     raw.matchAll(
-      /\b(?:age\s*(?:of\s*)?(\d{1,2})|(\d{1,2})(?:-|\s)+(?:year|yr)s?(?:-|\s)+old|(\d{1,2})\s*yo)\b/gi
+      /\b(?:(?:age|looks?)\s*(?:of\s*|like\s*)?(\d{1,2})|(\d{1,2})(?:-|\s)+(?:year|yr)s?(?:-|\s)+old|(\d{1,2})\s*yo)\b/gi
     )
   );
   for (const match of ageMatches) {
