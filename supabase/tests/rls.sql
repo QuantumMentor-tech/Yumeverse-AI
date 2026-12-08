@@ -122,6 +122,57 @@ begin
   if matched_mem_count <> 0 then
     raise exception 'RLS FAILURE: Bob could match_memories for Alice';
   end if;
+
+  -- Phase 5: Bob cannot escalate his own role or status
+  begin
+    update public.profiles set role = 'admin' where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2';
+    raise exception 'RLS FAILURE: Bob could change his own role';
+  exception when others then
+    -- expected
+  end;
+
+  begin
+    update public.profiles set status = 'banned' where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2';
+    raise exception 'RLS FAILURE: Bob could change his own status';
+  exception when others then
+    -- expected
+  end;
+
+  -- Bob cannot read audit_log, escalations, image_scans, or moderation_actions
+  if exists (select 1 from public.audit_log) then
+    raise exception 'RLS FAILURE: Bob could read audit_log';
+  end if;
+  if exists (select 1 from public.escalations) then
+    raise exception 'RLS FAILURE: Bob could read escalations';
+  end if;
+  if exists (select 1 from public.image_scans) then
+    raise exception 'RLS FAILURE: Bob could read image_scans';
+  end if;
+  if exists (select 1 from public.moderation_actions) then
+    raise exception 'RLS FAILURE: Bob could read moderation_actions';
+  end if;
+end $$;
+
+-- Phase 5: audit_log rejects UPDATE and DELETE even for postgres/service_role
+reset role;
+insert into public.audit_log (id, action, target_type, target_id)
+values ('12121212-1212-4121-8121-121212121212', 'test_event', 'user', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1');
+
+do $$
+begin
+  begin
+    update public.audit_log set action = 'tampered' where id = '12121212-1212-4121-8121-121212121212';
+    raise exception 'AUDIT FAILURE: audit_log allowed UPDATE';
+  exception when others then
+    -- expected
+  end;
+
+  begin
+    delete from public.audit_log where id = '12121212-1212-4121-8121-121212121212';
+    raise exception 'AUDIT FAILURE: audit_log allowed DELETE';
+  exception when others then
+    -- expected
+  end;
 end $$;
 
 -- Bob enables adult_mode = true -> mature character becomes visible
