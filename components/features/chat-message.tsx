@@ -365,7 +365,7 @@ export function ChatMessage({
                 type="button"
                 onClick={handleCopy}
                 aria-label="Copy message"
-                className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-xs text-muted-foreground hover:bg-surface-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded px-2 py-1 text-xs text-muted-foreground hover:bg-surface-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-[32px] md:min-w-[32px]"
               >
                 {copied ? (
                   <Check className="h-3.5 w-3.5 text-success" aria-hidden="true" />
@@ -383,7 +383,7 @@ export function ChatMessage({
                     setIsEditing(true);
                   }}
                   aria-label="Edit message"
-                  className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-xs text-muted-foreground hover:bg-surface-2 hover:text-foreground disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded px-2 py-1 text-xs text-muted-foreground hover:bg-surface-2 hover:text-foreground disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-[32px] md:min-w-[32px]"
                 >
                   <Edit2 className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -395,7 +395,7 @@ export function ChatMessage({
                   disabled={isStreaming}
                   onClick={() => onDeleteRequest(message)}
                   aria-label="Delete message"
-                  className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-xs text-muted-foreground hover:bg-surface-2 hover:text-danger disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded px-2 py-1 text-xs text-muted-foreground hover:bg-surface-2 hover:text-danger disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-[32px] md:min-w-[32px]"
                 >
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -407,7 +407,7 @@ export function ChatMessage({
                   disabled={isStreaming}
                   onClick={() => onRegenerate(message.turn_id)}
                   aria-label="Regenerate reply"
-                  className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-xs text-muted-foreground hover:bg-surface-2 hover:text-foreground disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded px-2.5 py-1 text-xs text-muted-foreground hover:bg-surface-2 hover:text-foreground disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-[32px]"
                 >
                   <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Regenerate</span>
@@ -420,7 +420,7 @@ export function ChatMessage({
                   disabled={isStreaming}
                   onClick={onContinue}
                   aria-label="Continue reply"
-                  className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-xs text-muted-foreground hover:bg-surface-2 hover:text-foreground disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded px-2.5 py-1 text-xs text-muted-foreground hover:bg-surface-2 hover:text-foreground disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-[32px]"
                 >
                   <FastForward className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Continue</span>

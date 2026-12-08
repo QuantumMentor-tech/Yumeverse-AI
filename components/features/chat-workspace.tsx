@@ -93,6 +93,8 @@ export function ChatWorkspace({
   const [usageTick, setUsageTick] = React.useState(0);
   const [quotaExceeded, setQuotaExceeded] = React.useState(false);
   const [quotaResetsAt, setQuotaResetsAt] = React.useState<string | null>(null);
+  const [liveAnnouncement, setLiveAnnouncement] = React.useState("");
+  const [visibleMessageLimit, setVisibleMessageLimit] = React.useState(80);
   const [serviceMode, setServiceMode] = React.useState<string>("normal");
 
   const scrollContainerRef = React.useRef<HTMLDivElement | null>(null);
@@ -177,6 +179,49 @@ export function ChatWorkspace({
     const tempId = options.targetMessageId ?? `temp-assistant-${Date.now()}`;
     let hasInsertedBubble = options.mode === "continue";
 
+    let pendingChunk = "";
+    let rafScheduled = false;
+
+    const flushTokens = () => {
+      rafScheduled = false;
+      if (!pendingChunk) return;
+      const chunkText = pendingChunk;
+      pendingChunk = "";
+      if (!hasInsertedBubble) {
+        hasInsertedBubble = true;
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: tempId,
+            role: "assistant",
+            content: chunkText,
+            turn_id: tempId,
+            created_at: new Date().toISOString(),
+          },
+        ]);
+      } else {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === tempId
+              ? {
+                  ...m,
+                  content:
+                    options.mode === "continue" &&
+                    !m.content.endsWith("\n\n") &&
+                    m.content ===
+                      initialMessages.find((x) => x.id === tempId)?.content
+                      ? `${m.content.trimEnd()}\n\n${chunkText}`
+                      : `${m.content}${chunkText}`,
+                }
+              : m
+          )
+        );
+      }
+      if (nearBottomRef.current) {
+        scrollToBottom(false);
+      }
+    };
+
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
@@ -207,40 +252,17 @@ export function ChatWorkspace({
 
           if (event.type === "token") {
             setWaitingForFirstToken(false);
-            if (!hasInsertedBubble) {
-              hasInsertedBubble = true;
-              setMessages((prev) => [
-                ...prev,
-                {
-                  id: tempId,
-                  role: "assistant",
-                  content: event.text,
-                  turn_id: tempId,
-                  created_at: new Date().toISOString(),
-                },
-              ]);
-            } else {
-              setMessages((prev) =>
-                prev.map((m) =>
-                  m.id === tempId
-                    ? {
-                        ...m,
-                        content:
-                          options.mode === "continue" &&
-                          !m.content.endsWith("\n\n") &&
-                          m.content ===
-                            initialMessages.find((x) => x.id === tempId)?.content
-                            ? `${m.content.trimEnd()}\n\n${event.text}`
-                            : `${m.content}${event.text}`,
-                      }
-                    : m
-                )
-              );
-            }
-            if (nearBottomRef.current) {
-              requestAnimationFrame(() => scrollToBottom(false));
+            pendingChunk += event.text;
+            if (!rafScheduled) {
+              rafScheduled = true;
+              if (typeof requestAnimationFrame === "function") {
+                requestAnimationFrame(flushTokens);
+              } else {
+                flushTokens();
+              }
             }
           } else if (event.type === "safety") {
+            flushTokens();
             setWaitingForFirstToken(false);
             setMessages((prev) => [
               ...prev,
@@ -255,10 +277,13 @@ export function ChatWorkspace({
               },
             ]);
           } else if (event.type === "error") {
+            flushTokens();
             setWaitingForFirstToken(false);
             setStreamError(event.message);
           } else if (event.type === "done") {
+            flushTokens();
             setWaitingForFirstToken(false);
+            setLiveAnnouncement(`${character.name} finished replying.`);
           }
         }
 
@@ -693,12 +718,28 @@ export function ChatWorkspace({
         <ChatHints />
 
         {/* Messages Scroll Area */}
+        <div className="sr-only" aria-live="polite" aria-atomic="true">
+          {liveAnnouncement}
+        </div>
         <div
           ref={scrollContainerRef}
           onScroll={handleScroll}
           className="relative flex-1 overflow-y-auto px-4 py-6"
         >
           <div className="mx-auto flex max-w-3xl flex-col gap-4">
+            {messages.length > visibleMessageLimit && (
+              <div className="flex justify-center">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setVisibleMessageLimit((n) => n + 80)}
+                  className="min-h-[44px]"
+                >
+                  Show earlier messages ({messages.length - visibleMessageLimit} hidden)
+                </Button>
+              </div>
+            )}
             {isLoadingMessages && messages.length === 0 ? (
               <div className="space-y-4" aria-label="Loading messages">
                 <Skeleton className="h-16 w-3/4" />
@@ -707,7 +748,7 @@ export function ChatWorkspace({
               </div>
             ) : (
               [
-                ...messages.map((m) => ({
+                ...messages.slice(-visibleMessageLimit).map((m) => ({
                   kind: "message" as const,
                   created_at: m.created_at,
                   data: m,

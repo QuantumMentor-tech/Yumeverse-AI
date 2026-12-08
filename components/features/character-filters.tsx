@@ -83,7 +83,7 @@ export function CharacterFilters({
               onClick={() => onToggleGenre(genre)}
               aria-pressed={isSelected}
               className={cn(
-                "inline-flex items-center rounded-chip border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                "inline-flex min-h-[44px] items-center rounded-chip border px-3.5 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background md:min-h-[36px] md:py-1.5",
                 isSelected
                   ? "border-primary bg-primary/20 text-foreground"
                   : "border-border bg-surface text-muted-foreground hover:border-primary/50 hover:text-foreground"
@@ -98,7 +98,7 @@ export function CharacterFilters({
           <button
             type="button"
             onClick={onClearGenres}
-            className="inline-flex items-center gap-1 rounded-chip px-2.5 py-1.5 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex min-h-[44px] items-center gap-1 rounded-chip px-3 py-2 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-[36px] md:py-1.5"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
             Clear

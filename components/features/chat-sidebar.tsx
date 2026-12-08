@@ -141,7 +141,7 @@ export function ChatSidebar({
                       type="button"
                       onClick={() => setDeleteTargetId(conv.id)}
                       aria-label={`Delete chat with ${charName}`}
-                      className="mr-1 rounded-md p-1.5 text-muted-foreground opacity-100 transition-opacity hover:text-danger focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:opacity-0 md:group-hover:opacity-100"
+                      className="mr-1 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md p-2 text-muted-foreground opacity-100 transition-opacity hover:text-danger focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-[36px] md:min-w-[36px] md:opacity-0 md:group-hover:opacity-100"
                     >
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </button>

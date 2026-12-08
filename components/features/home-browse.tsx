@@ -1,12 +1,20 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import { Sparkles, X } from "lucide-react";
 import { CharacterCard } from "@/components/features/character-card";
 import { CharacterGrid } from "@/components/features/character-grid";
-import { OnboardingSheet } from "@/components/features/onboarding-sheet";
 import { Button } from "@/components/ui/button";
 import type { CharacterPageResult } from "@/lib/characters/queries";
+
+const OnboardingSheet = dynamic(
+  () =>
+    import("@/components/features/onboarding-sheet").then(
+      (mod) => mod.OnboardingSheet
+    ),
+  { ssr: false }
+);
 
 interface HomeBrowseProps {
   displayName: string;
