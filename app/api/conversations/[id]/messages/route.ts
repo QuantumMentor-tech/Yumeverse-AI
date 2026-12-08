@@ -36,7 +36,7 @@ export async function GET(
   let query = supabase
     .from("messages")
     .select(
-      "id, conversation_id, role, content, turn_id, is_selected, token_estimate, created_at"
+      "id, conversation_id, role, content, turn_id, is_selected, token_estimate, metadata, created_at"
     )
     .eq("conversation_id", params.id)
     .eq("is_selected", true)

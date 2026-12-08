@@ -4,6 +4,15 @@ import { chatRateLimiter } from "@/lib/rate-limit";
 import { chatMessageSchema } from "@/lib/validators/chat";
 import { checkInputWithClassifier } from "@/lib/safety/checkInput";
 import { getCrisisResponse } from "@/lib/safety/crisis";
+import { completeChat } from "@/lib/llm/client";
+import {
+  buildCharacterReminder,
+  getLengthGuardKind,
+  insertReminderBeforeLastUser,
+  isRepetitiveReply,
+  shouldInsertReminder,
+  trimSpeakingForUser,
+} from "@/lib/llm/consistency";
 import {
   buildPrompt,
   estimateTokens,
@@ -11,6 +20,11 @@ import {
   type PromptMessageRecord,
 } from "@/lib/llm/promptBuilder";
 import { runRollingSummaryIfNeeded } from "@/lib/llm/summary";
+import { retrieveMemories } from "@/lib/memory/retrieve";
+import {
+  incrementAndMaybeEnqueueMemoryJob,
+  triggerMemoryWorkerAsync,
+} from "@/lib/memory/jobs";
 import { createSseResponse, streamWithOutputSafety } from "@/lib/chat/sse";
 
 export async function POST(request: Request) {
@@ -150,7 +164,26 @@ export async function POST(request: Request) {
   }
 
   const promptMessages = (historyRows ?? []) as PromptMessageRecord[];
-  const { messages, historyBudget } = buildPrompt({
+  const lastAssistant = [...promptMessages]
+    .reverse()
+    .find((m) => m.role === "assistant");
+  const queryText = [lastAssistant?.content ?? "", content]
+    .filter(Boolean)
+    .join("\n")
+    .slice(0, 600);
+
+  const memoryContext = await retrieveMemories({
+    supabase,
+    userId: user.id,
+    characterId: conversation.character_id,
+    queryText,
+  }).catch(() => ({
+    enabled: false,
+    state: undefined,
+    memories: [],
+  }));
+
+  const { messages: builtMessages, historyBudget } = buildPrompt({
     character: character as PromptCharacter,
     userProfile: { display_name: profile?.display_name ?? null },
     conversation: {
@@ -159,8 +192,28 @@ export async function POST(request: Request) {
     },
     recentMessages: promptMessages,
     adultMode: Boolean(profile?.adult_mode),
+    relationshipState: memoryContext.state,
+    memories: memoryContext.memories.map((m) => ({
+      id: m.id,
+      content: m.content,
+    })),
   });
 
+  const assistantReplies = promptMessages
+    .filter((m) => m.role === "assistant")
+    .map((m) => m.content);
+
+  const messages = shouldInsertReminder(assistantReplies.length + 1)
+    ? insertReminderBeforeLastUser(
+        builtMessages,
+        buildCharacterReminder(
+          character as PromptCharacter,
+          conversation.scenario_override ?? null
+        )
+      )
+    : builtMessages;
+
+  const retrievedMemoryIds = memoryContext.memories.map((m) => m.id);
   const assistantTurnId = crypto.randomUUID();
 
   return createSseResponse(async (send, signal) => {
@@ -187,7 +240,7 @@ export async function POST(request: Request) {
       return;
     }
 
-    const finalContent = result.text.trim();
+    let finalContent = result.text.trim();
     if (!finalContent) {
       send({
         type: "error",
@@ -195,6 +248,51 @@ export async function POST(request: Request) {
         message: "The character didn't reply. Please retry.",
       });
       return;
+    }
+
+    if (!result.safetyTripped) {
+      // Repetition guard: regenerate ONCE silently if too similar to recent 3 replies
+      if (isRepetitiveReply(finalContent, assistantReplies)) {
+        try {
+          const fresh = await completeChat({
+            messages: [
+              ...messages,
+              {
+                role: "system",
+                content:
+                  "Write a fresh response. Do not reuse earlier phrasing or openings.",
+              },
+            ],
+            signal,
+          });
+          if (fresh && fresh.trim().length > 0) {
+            finalContent = fresh.trim();
+          }
+        } catch {
+          // Keep original reply if silent regeneration fails
+        }
+      }
+
+      // Speaking-for-user guard
+      const trimmedUserVoice = trimSpeakingForUser(
+        finalContent,
+        profile?.display_name ?? ""
+      );
+      finalContent = trimmedUserVoice.text;
+
+      // Length guard metrics (no text logged)
+      const lengthKind = getLengthGuardKind(finalContent);
+      if (lengthKind) {
+        try {
+          const admin = createAdminClient();
+          await admin.from("consistency_events").insert({
+            user_id: user.id,
+            kind: lengthKind,
+          });
+        } catch {
+          // Non-fatal
+        }
+      }
     }
 
     if (result.safetyTripped) {
@@ -214,6 +312,7 @@ export async function POST(request: Request) {
         turn_id: assistantTurnId,
         is_selected: true,
         token_estimate: estimateTokens(finalContent),
+        metadata: { memoryIds: retrievedMemoryIds },
       })
       .select("id, role, content, created_at")
       .single();
@@ -229,24 +328,43 @@ export async function POST(request: Request) {
 
     send({ type: "done", messageId: savedAssistant.id });
 
-    // Run rolling summary AFTER reply is delivered
-    void runRollingSummaryIfNeeded({
-      supabase,
-      conversationId,
-      existingSummary: conversation.summary ?? "",
-      summaryThroughMessageId:
-        conversation.summary_through_message_id ?? null,
-      messages: [
-        ...promptMessages,
-        {
-          id: savedAssistant.id,
-          role: "assistant",
-          content: finalContent,
-          is_selected: true,
-          created_at: savedAssistant.created_at,
-        },
-      ],
-      historyBudget,
-    });
+    // Run rolling summary & memory extraction AFTER reply is delivered
+    void (async () => {
+      try {
+        const allMsgs: PromptMessageRecord[] = [
+          ...promptMessages,
+          {
+            id: savedAssistant.id,
+            role: "assistant",
+            content: finalContent,
+            is_selected: true,
+            created_at: savedAssistant.created_at,
+          },
+        ];
+
+        await runRollingSummaryIfNeeded({
+          supabase,
+          conversationId,
+          existingSummary: conversation.summary ?? "",
+          summaryThroughMessageId:
+            conversation.summary_through_message_id ?? null,
+          messages: allMsgs,
+          historyBudget,
+        });
+
+        const admin = createAdminClient();
+        const jobRes = await incrementAndMaybeEnqueueMemoryJob({
+          supabaseAdmin: admin,
+          userId: user.id,
+          characterId: conversation.character_id,
+          conversationId,
+        });
+        if (jobRes.enqueued && jobRes.jobId) {
+          triggerMemoryWorkerAsync(jobRes.jobId);
+        }
+      } catch {
+        // Memory work never surfaces errors to the user
+      }
+    })();
   }, request.signal);
 }
