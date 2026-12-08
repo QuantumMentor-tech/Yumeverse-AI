@@ -1,7 +1,9 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Edit2, MessageSquare } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { StatePage } from "@/components/features/state-page";
 import type { CharacterDetail } from "@/lib/characters/queries";
 import {
   getCachedCharacterDetail,
@@ -19,6 +21,65 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: { id: string };
+}): Promise<Metadata> {
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  const siteNoindex = process.env.SITE_NOINDEX !== "false";
+
+  if (
+    !process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  ) {
+    return { title: "Character — Yumeverse" };
+  }
+
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase
+      .from("characters")
+      .select("name, tagline, visibility, content_rating, moderation_status, deleted_at")
+      .eq("id", params.id)
+      .maybeSingle();
+
+    if (
+      !data ||
+      data.deleted_at ||
+      data.visibility !== "public" ||
+      data.moderation_status !== "visible" ||
+      data.content_rating === "mature"
+    ) {
+      return {
+        title: "Character — Yumeverse",
+        robots: { index: false, follow: false },
+      };
+    }
+
+    const ogImage = `${siteUrl}/api/og/character/${params.id}`;
+    return {
+      title: `${data.name} — Yumeverse`,
+      description: data.tagline || "Chat with this AI character on Yumeverse.",
+      alternates: { canonical: `${siteUrl}/character/${params.id}` },
+      robots: siteNoindex ? { index: false, follow: false } : undefined,
+      openGraph: {
+        title: `${data.name} — Yumeverse`,
+        description: data.tagline || "Chat with this AI character on Yumeverse.",
+        images: [{ url: ogImage, width: 1200, height: 630, alt: data.name }],
+      },
+      twitter: {
+        card: "summary_large_image",
+        title: `${data.name} — Yumeverse`,
+        description: data.tagline || "Chat with this AI character on Yumeverse.",
+        images: [ogImage],
+      },
+    };
+  } catch {
+    return { title: "Character — Yumeverse" };
+  }
+}
 
 export default async function CharacterDetailPage({
   params,
@@ -66,11 +127,43 @@ export default async function CharacterDetailPage({
     notFound();
   }
   if (character.content_rating === "mature" && !policy.canViewMature) {
-    notFound();
+    return (
+      <AppShell>
+        <StatePage
+          badge="18+ Mature Gate"
+          title="Mature content"
+          description="This content requires an 18+ account with mature mode enabled in Settings."
+          primaryActionLabel={user ? "Open Settings" : "Sign in"}
+          primaryActionHref={user ? "/settings" : "/login"}
+          secondaryActionLabel="Back to home"
+          secondaryActionHref="/"
+        />
+      </AppShell>
+    );
   }
+
+  const isPublicGeneral =
+    character.visibility === "public" &&
+    character.moderation_status === "visible" &&
+    character.content_rating === "general";
+
+  const jsonLd = isPublicGeneral
+    ? {
+        "@context": "https://schema.org",
+        "@type": "CreativeWork",
+        name: character.name,
+        description: character.tagline,
+      }
+    : null;
 
   const content = (
       <div className="mx-auto max-w-5xl space-y-6 px-4 py-8">
+        {jsonLd && (
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          />
+        )}
         <Link
           href="/"
           className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"

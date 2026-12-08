@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, Sora } from "next/font/google";
+import { PwaRegistrar } from "@/components/features/pwa-registrar";
 import "./globals.css";
 
 const inter = Inter({
@@ -15,9 +16,26 @@ const sora = Sora({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"
+  ),
   title: "Yumeverse — Free AI Character Chat & Roleplay (18+)",
   description:
     "Chat and roleplay with AI characters for free. Adults only (18+).",
+  manifest: "/manifest.webmanifest",
+  openGraph: {
+    type: "website",
+    siteName: "Yumeverse",
+    title: "Yumeverse — Free AI Character Chat & Roleplay (18+)",
+    description:
+      "Chat and roleplay with AI characters for free. Adults only (18+).",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Yumeverse — Free AI Character Chat & Roleplay (18+)",
+    description:
+      "Chat and roleplay with AI characters for free. Adults only (18+).",
+  },
 };
 
 export default function RootLayout({
@@ -44,6 +62,7 @@ export default function RootLayout({
           Skip to content
         </a>
         {children}
+        <PwaRegistrar />
       </body>
     </html>
   );

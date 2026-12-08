@@ -1,7 +1,8 @@
 "use client";
 
+import * as React from "react";
 import Link from "next/link";
-import { HelpCircle, LogOut, Monitor, Moon, Settings, Sparkles, Sun, User } from "lucide-react";
+import { Download, HelpCircle, LogOut, Monitor, Moon, Settings, Sparkles, Sun, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -11,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useThemeCycle } from "@/components/features/theme-toggle";
+import { clearPwaCachesOnLogout } from "@/components/features/pwa-registrar";
 
 export interface NavUser {
   id: string;
@@ -21,6 +23,23 @@ export interface NavUser {
 export function UserMenu({ user }: { user: NavUser }) {
   const initial = user.displayName.charAt(0).toUpperCase() || "Y";
   const { theme, cycleTheme } = useThemeCycle();
+  const [canInstall, setCanInstall] = React.useState(false);
+
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.__yumeInstallPrompt) setCanInstall(true);
+    const onAvail = () => setCanInstall(true);
+    window.addEventListener("yume:install-available", onAvail);
+    return () => window.removeEventListener("yume:install-available", onAvail);
+  }, []);
+
+  async function handleInstall() {
+    const prompt = window.__yumeInstallPrompt;
+    if (!prompt) return;
+    await prompt.prompt();
+    window.__yumeInstallPrompt = null;
+    setCanInstall(false);
+  }
   const ThemeIcon = theme === "light" ? Sun : theme === "dark" ? Moon : Monitor;
   const themeLabel =
     theme === "light" ? "Light" : theme === "dark" ? "Dark" : "System";
@@ -95,9 +114,31 @@ export function UserMenu({ user }: { user: NavUser }) {
           </span>
           <span className="text-xs text-muted-foreground">{themeLabel}</span>
         </DropdownMenuItem>
+        {canInstall && (
+          <DropdownMenuItem
+            onSelect={(e) => {
+              e.preventDefault();
+              void handleInstall();
+            }}
+            className="flex cursor-pointer items-center gap-2"
+          >
+            <Download
+              className="h-4 w-4 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <span>Install app</span>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <form action="/logout" method="post" className="w-full">
+          <form
+            action="/logout"
+            method="post"
+            className="w-full"
+            onSubmit={() => {
+              void clearPwaCachesOnLogout();
+            }}
+          >
             <button
               type="submit"
               className="flex w-full items-center gap-2 text-left text-danger focus:outline-none"
