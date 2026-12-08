@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { LogOut, Settings, Sparkles, User } from "lucide-react";
+import { HelpCircle, LogOut, Monitor, Moon, Settings, Sparkles, Sun, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -10,6 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useThemeCycle } from "@/components/features/theme-toggle";
 
 export interface NavUser {
   id: string;
@@ -19,6 +20,10 @@ export interface NavUser {
 
 export function UserMenu({ user }: { user: NavUser }) {
   const initial = user.displayName.charAt(0).toUpperCase() || "Y";
+  const { theme, cycleTheme } = useThemeCycle();
+  const ThemeIcon = theme === "light" ? Sun : theme === "dark" ? Moon : Monitor;
+  const themeLabel =
+    theme === "light" ? "Light" : theme === "dark" ? "Dark" : "System";
 
   return (
     <DropdownMenu>
@@ -64,6 +69,31 @@ export function UserMenu({ user }: { user: NavUser }) {
             />
             <span>Settings</span>
           </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/help" className="flex w-full items-center gap-2">
+            <HelpCircle
+              className="h-4 w-4 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <span>Help &amp; FAQ</span>
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={(e) => {
+            e.preventDefault();
+            cycleTheme();
+          }}
+          className="flex cursor-pointer items-center justify-between gap-2"
+        >
+          <span className="flex items-center gap-2">
+            <ThemeIcon
+              className="h-4 w-4 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <span>Theme</span>
+          </span>
+          <span className="text-xs text-muted-foreground">{themeLabel}</span>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>

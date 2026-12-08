@@ -4,6 +4,7 @@ import { AppShell } from "@/components/features/app-shell";
 import { AdultModeToggle } from "@/components/features/adult-mode-toggle";
 import { DeleteAllMemoriesButton } from "@/components/features/delete-all-memories-button";
 import { PrivacyRightsCard } from "@/components/features/privacy-rights-card";
+import { ThemeSelector } from "@/components/features/theme-toggle";
 import { UsageSettingsCard } from "@/components/features/usage-meter";
 import { getContentPolicy } from "@/lib/safety/policy";
 import { getUserUsageSummary } from "@/lib/usage/quota";
@@ -39,6 +40,18 @@ export default async function SettingsPage() {
   return (
     <AppShell>
       <div className="mx-auto max-w-2xl space-y-6 px-4 py-8">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-2xl">Appearance</CardTitle>
+            <CardDescription>
+              Choose System, Dark, or Light theme for this device.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ThemeSelector />
+          </CardContent>
+        </Card>
+
         <Card>
           <CardHeader>
             <CardTitle className="text-2xl">Mature content</CardTitle>

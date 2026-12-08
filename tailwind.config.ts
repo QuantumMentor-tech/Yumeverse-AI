@@ -21,11 +21,11 @@ const config: Config = {
         },
         primary: {
           DEFAULT: "var(--color-primary)",
-          foreground: "var(--color-text)",
+          foreground: "var(--color-on-primary)",
         },
         accent: {
           DEFAULT: "var(--color-accent)",
-          foreground: "var(--color-text)",
+          foreground: "var(--color-on-accent)",
         },
         success: "var(--color-success)",
         warning: "var(--color-warning)",

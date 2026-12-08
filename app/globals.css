@@ -10,7 +10,9 @@
   --color-text: #f2f2fa;
   --color-text-muted: #9a9ab5;
   --color-primary: #8b5cf6;
+  --color-on-primary: #ffffff;
   --color-accent: #f472b6;
+  --color-on-accent: #ffffff;
   --color-success: #34d399;
   --color-warning: #fbbf24;
   --color-danger: #f87171;
@@ -27,14 +29,34 @@
   --color-bg: #f8f8fc;
   --color-surface: #ffffff;
   --color-surface-2: #f1f0f8;
-  --color-border: #dcdbe8;
+  --color-border: #d5d4e4;
   --color-text: #141421;
-  --color-text-muted: #5a5a75;
-  --color-primary: #7c3aed;
-  --color-accent: #db2777;
-  --color-success: #059669;
-  --color-warning: #d97706;
-  --color-danger: #dc2626;
+  --color-text-muted: #4b4b63;
+  --color-primary: #6d28d9;
+  --color-on-primary: #ffffff;
+  --color-accent: #be185d;
+  --color-on-accent: #ffffff;
+  --color-success: #047857;
+  --color-warning: #b45309;
+  --color-danger: #b91c1c;
+}
+
+@media (prefers-color-scheme: light) {
+  :root.theme-system {
+    --color-bg: #f8f8fc;
+    --color-surface: #ffffff;
+    --color-surface-2: #f1f0f8;
+    --color-border: #d5d4e4;
+    --color-text: #141421;
+    --color-text-muted: #4b4b63;
+    --color-primary: #6d28d9;
+    --color-on-primary: #ffffff;
+    --color-accent: #be185d;
+    --color-on-accent: #ffffff;
+    --color-success: #047857;
+    --color-warning: #b45309;
+    --color-danger: #b91c1c;
+  }
 }
 
 @layer base {
@@ -62,4 +84,30 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+@keyframes yume-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-message-in {
+  animation: yume-fade-in 180ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
