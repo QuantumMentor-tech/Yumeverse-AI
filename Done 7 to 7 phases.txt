@@ -1,0 +1,20 @@
+Your Next.js dev server started cleanly and is running at http://localhost:3000 (✓ Ready in 12.2s).
+
+You can already open http://localhost:3000 to view public pages (/, /help, /terms, /privacy, /offline, /maintenance, and the Light/Dark/System theme toggle).
+
+Why [WARN] Docker not found on PATH appeared
+
+Docker Desktop isn't installed (or isn't on your Windows PATH), so run.bat skipped starting local Redis and Supabase Postgres. Without a connected database and LLM key, login/signup, character saving, and AI chat won't have a backend yet.
+
+You have two options to get the full app working:
+
+Run everything locally with Docker Desktop:
+
+Install Docker Desktop for Windows (with WSL 2 enabled) and start it.
+Re-run run.bat — it will start Redis and local Supabase automatically.
+Copy the local API URL, anon key, and service_role key printed by Supabase into .env.local, along with your LLM_BASE_URL, LLM_API_KEY, LLM_MODEL (or run node scripts/mock-llm.ts for testing).
+
+Connect to a hosted Supabase project (no Docker needed):
+
+Put your hosted Supabase project's NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, and SUPABASE_SERVICE_ROLE_KEY into .env.local (along with LLM_* keys and ALLOW_UNSAFE_START=true for dev).
+Redis is optional locally — the rate limiter automatically uses its in-memory fallback when local Redis isn't running.
