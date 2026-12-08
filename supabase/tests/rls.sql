@@ -28,6 +28,20 @@ values ('dddddddd-dddd-4ddd-8ddd-ddddddddddd1', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaa
 insert into public.messages (id, conversation_id, role, content, turn_id)
 values ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee1', 'dddddddd-dddd-4ddd-8ddd-ddddddddddd1', 'user', 'Hello there', 'ffffffff-ffff-4fff-8fff-fffffffffff1');
 
+insert into public.user_character_state (user_id, character_id, relationship_stage, mood, relationship_note)
+values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', '11111111-1111-4111-8111-111111111101', 'friend', 'curious', 'Met in the rain.');
+
+insert into public.memories (id, user_id, character_id, content, type, importance, embedding)
+values (
+  '99999999-9999-4999-8999-999999999991',
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1',
+  '11111111-1111-4111-8111-111111111101',
+  'The user loves jazz music.',
+  'preference',
+  4,
+  array_fill(0.01::real, array[1024])::vector(1024)
+);
+
 -- Switch to Bob (adult_mode = false by default)
 select set_config('request.jwt.claim.sub', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2', true);
 
@@ -39,6 +53,9 @@ declare
   other_profile_count integer;
   other_conv_count integer;
   other_msg_count integer;
+  other_state_count integer;
+  other_mem_count integer;
+  matched_mem_count integer;
   updated_rows integer;
 begin
   select count(*) into secret_count from public.characters where id = 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1';
@@ -82,6 +99,28 @@ begin
   select count(*) into other_msg_count from public.messages where id = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee1';
   if other_msg_count <> 0 then
     raise exception 'RLS FAILURE: Bob could read Alice messages';
+  end if;
+
+  select count(*) into other_state_count from public.user_character_state where user_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1';
+  if other_state_count <> 0 then
+    raise exception 'RLS FAILURE: Bob could read Alice relationship state';
+  end if;
+
+  select count(*) into other_mem_count from public.memories where id = '99999999-9999-4999-8999-999999999991';
+  if other_mem_count <> 0 then
+    raise exception 'RLS FAILURE: Bob could read Alice memories';
+  end if;
+
+  select count(*) into matched_mem_count
+  from public.match_memories(
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1',
+    '11111111-1111-4111-8111-111111111101',
+    array_fill(0.01::real, array[1024])::vector(1024),
+    5,
+    0.0
+  );
+  if matched_mem_count <> 0 then
+    raise exception 'RLS FAILURE: Bob could match_memories for Alice';
   end if;
 end $$;
 

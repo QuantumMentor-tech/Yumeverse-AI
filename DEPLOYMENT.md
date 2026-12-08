@@ -26,3 +26,13 @@ Add the production callback URL in **Google Cloud Console → APIs & Services �
 ## 4. Email Provider
 - **Local development**: Confirmation emails are captured by Inbucket at `http://127.0.0.1:54324`.
 - **Hosted production**: Configure a custom SMTP provider (Resend, Postmark, AWS SES) in **Supabase Dashboard → Project Settings → Auth → SMTP Settings** so confirmation and password-reset emails deliver reliably.
+
+## 5. Changing Embedding Dimensions (`EMBEDDING_DIM`)
+The database schema defaults to `vector(1024)` (`EMBEDDING_DIM=1024`). If you switch to an embedding model with a different dimension:
+1. Create a new migration to drop `idx_memories_embedding_hnsw`, alter `public.memories.embedding` to `vector(<NEW_DIM>)`, update `match_memories` parameter type, and recreate the HNSW index.
+2. Update `EMBEDDING_DIM` and `EMBEDDING_MODEL` in your environment.
+3. Run the re-embedding script:
+   ```bash
+   pnpm exec tsx scripts/reembed-memories.ts
+   ```
+
