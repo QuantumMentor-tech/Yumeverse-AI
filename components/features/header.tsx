@@ -6,12 +6,6 @@ import { useRouter } from "next/navigation";
 import { Menu, Plus, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { UserMenu, type NavUser } from "@/components/features/user-menu";
 
 interface HeaderProps {
@@ -70,25 +64,12 @@ export function Header({ user, initialSearch = "" }: HeaderProps) {
         </form>
 
         <div className="hidden items-center gap-3 md:flex">
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span tabIndex={0} className="inline-flex">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    disabled
-                    aria-disabled="true"
-                  >
-                    <Plus className="h-4 w-4" aria-hidden="true" />
-                    Create
-                  </Button>
-                </span>
-              </TooltipTrigger>
-              <TooltipContent>Coming soon</TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+          <Button asChild variant="secondary" size="sm">
+            <Link href="/create">
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Create
+            </Link>
+          </Button>
 
           {user ? (
             <UserMenu user={user} />
@@ -150,15 +131,11 @@ export function Header({ user, initialSearch = "" }: HeaderProps) {
           </form>
 
           <div className="flex items-center justify-between gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              disabled
-              title="Coming soon"
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              Create (Coming soon)
+            <Button asChild variant="secondary" size="sm">
+              <Link href="/create" onClick={() => setMobileMenuOpen(false)}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Create
+              </Link>
             </Button>
 
             {user ? (

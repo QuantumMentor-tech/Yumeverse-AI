@@ -37,17 +37,19 @@ export function MobileNav({ isAuthenticated }: { isAuthenticated: boolean }) {
             <span>Search</span>
           </Link>
         </li>
-        <li className="flex items-center justify-center">
-          <button
-            type="button"
-            disabled
-            aria-disabled="true"
-            title="Coming soon"
-            className="flex h-full w-full flex-col items-center justify-center gap-1 text-xs text-muted-foreground/50 cursor-not-allowed"
+        <li>
+          <Link
+            href="/create"
+            className={cn(
+              "flex h-full flex-col items-center justify-center gap-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              pathname === "/create"
+                ? "text-primary font-medium"
+                : "text-muted-foreground hover:text-foreground"
+            )}
           >
             <PlusCircle className="h-5 w-5" aria-hidden="true" />
             <span>Create</span>
-          </button>
+          </Link>
         </li>
         <li>
           <Link

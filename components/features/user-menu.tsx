@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { LogOut, Settings, User } from "lucide-react";
+import { LogOut, Settings, Sparkles, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -41,6 +41,15 @@ export function UserMenu({ user }: { user: NavUser }) {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
+        <DropdownMenuItem asChild>
+          <Link href="/my-characters" className="flex w-full items-center gap-2">
+            <Sparkles
+              className="h-4 w-4 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <span>My Characters</span>
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/profile" className="flex w-full items-center gap-2">
             <User className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
